@@ -8,8 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { supabase } from "@/integrations/supabase/client";
 import { getPageMetadata } from "@/lib/link-metadata.functions";
+import { uploadPreparedSiteFile } from "@/lib/upload-prepared";
 import {
   deleteUpcomingDate,
   getAdminUpcomingDates,
@@ -41,7 +41,6 @@ const EMPTY: Form = {
   description: "",
   published: true,
 };
-const BUCKET = "site-media";
 const MAX_UPLOAD = 8 * 1024 * 1024;
 
 const todaySP = () =>
@@ -127,11 +126,8 @@ export function UpcomingDatesAdmin() {
     try {
       const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
       const path = `upcoming-dates/${crypto.randomUUID()}.${ext || "jpg"}`;
-      const { error: upError } = await supabase.storage
-        .from(BUCKET)
-        .upload(path, file, { contentType: file.type, cacheControl: "31536000", upsert: false });
-      if (upError) throw upError;
-      set("image_url", supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl);
+      const uploaded = await uploadPreparedSiteFile(file, path);
+      set("image_url", uploaded.publicUrl);
       toast.success("Imagem enviada. Salve a data para aplicar.");
     } catch {
       toast.error("Não foi possível enviar a imagem.");

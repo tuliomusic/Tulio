@@ -4,8 +4,8 @@ import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { supabase } from "@/integrations/supabase/client";
 import { deleteAdminItem, saveAdminItem } from "@/lib/admin.functions";
+import { uploadPreparedSiteFile } from "@/lib/upload-prepared";
 
 type Section = {
   id: string;
@@ -14,7 +14,6 @@ type Section = {
   sort_order: number;
 };
 
-const BUCKET = "site-media";
 const MAX_IMAGE = 15 * 1024 * 1024;
 
 async function uploadImage(file: File) {
@@ -22,13 +21,8 @@ async function uploadImage(file: File) {
   if (file.size > MAX_IMAGE) throw new Error("A imagem precisa ter até 15 MB.");
   const ext = (file.name.split(".").pop() || "jpg").replace(/[^a-z0-9]/gi, "") || "jpg";
   const path = `release-sections/${crypto.randomUUID()}.${ext}`;
-  const { error } = await supabase.storage.from(BUCKET).upload(path, file, {
-    contentType: file.type,
-    cacheControl: "31536000",
-    upsert: false,
-  });
-  if (error) throw error;
-  return supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+  const uploaded = await uploadPreparedSiteFile(file, path);
+  return uploaded.publicUrl;
 }
 
 export function ReleaseSectionsEditor({

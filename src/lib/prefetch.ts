@@ -5,7 +5,6 @@ import { onIntroDone } from "@/lib/intro";
 /** Public pages warmed after the intro (incl. home, so the logo link opens it without waiting on
  * its data). Admin/Auth are intentionally excluded. */
 const PUBLIC_ROUTES = ["/galeria", "/sets", "/live-sets", "/releases", "/presskit", "/"] as const;
-const IMAGES_PER_ROUTE = 4;
 
 type ConnectionInfo = { saveData?: boolean; effectiveType?: string };
 
@@ -28,40 +27,11 @@ function whenIdle(callback: () => void) {
   return () => window.clearTimeout(id);
 }
 
-/** Collect a few first-screen image URLs from a route's loader data (media grids, covers). */
-function collectImages(data: unknown) {
-  const urls: string[] = [];
-  if (!data || typeof data !== "object") return urls;
-  for (const value of Object.values(data)) {
-    if (!Array.isArray(value)) continue;
-    for (const item of value) {
-      if (urls.length >= IMAGES_PER_ROUTE) return urls;
-      if (!item || typeof item !== "object") continue;
-      const record = item as Record<string, unknown>;
-      const { kind, public_url: publicUrl, cover_url: coverUrl } = record;
-      if (kind === "image" && typeof publicUrl === "string") urls.push(publicUrl);
-      else if (typeof coverUrl === "string") urls.push(coverUrl);
-    }
-  }
-  return urls;
-}
-
-function warmImages(matches: Array<{ loaderData?: unknown }> | undefined) {
-  if (connection()?.effectiveType && connection()?.effectiveType !== "4g") return;
-  for (const match of matches ?? []) {
-    for (const url of collectImages(match.loaderData)) {
-      const image = new Image();
-      image.decoding = "async";
-      image.fetchPriority = "low";
-      image.src = url;
-    }
-  }
-}
-
 /**
  * After the intro finishes and the browser is idle, preload the other public routes one at a
  * time (JS chunks + loader data land in the router cache), so navigating to them is instant.
- * Uses the same loaders as a normal visit, so password-protected content stays protected.
+ * Media files (photos/videos) are NOT downloaded upfront — they load only when the user opens
+ * the route.
  */
 export function useIdleRoutePrefetch() {
   const router = useRouter();
@@ -78,7 +48,7 @@ export function useIdleRoutePrefetch() {
           const to = queue.shift();
           if (!to || cancelled) return;
           try {
-            warmImages(await router.preloadRoute({ to }));
+            await router.preloadRoute({ to });
           } catch {
             // Preloading is best-effort; the page will simply load on navigation.
           }

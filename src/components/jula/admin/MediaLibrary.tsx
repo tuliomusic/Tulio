@@ -21,6 +21,8 @@ import { transcodeSiteMediaVideo } from "@/lib/media-video.functions";
 import { uploadFailureHint } from "@/lib/media-budget";
 import { embedSrc, isEmbedVideo, resolveExternalMediaUrl } from "@/lib/media-external";
 import { mediaFormatLabel } from "@/lib/media-format";
+import { deleteSiteStorageObjects } from "@/lib/storage.functions";
+import { uploadSiteMediaFile } from "@/lib/storage-upload";
 import { resolveVideoPosterUrl } from "@/lib/video-poster";
 import { uploadPreparedSiteFile } from "@/lib/upload-prepared";
 import {
@@ -94,6 +96,7 @@ export function MediaLibrary({
   }
   const save = useServerFn(saveAdminItem);
   const remove = useServerFn(deleteAdminItem);
+  const removeStorageObjects = useServerFn(deleteSiteStorageObjects);
   const transcodeOnServer = useServerFn(transcodeSiteMediaVideo);
   const fileRef = useRef<HTMLInputElement>(null);
   const [selected, setSelected] = useState<string[]>([]);
@@ -182,6 +185,8 @@ export function MediaLibrary({
       for (const [index, file] of pending.entries()) {
         const mediaId = crypto.randomUUID();
         let path: string;
+        let publicUrl: string;
+        let storageBucket: string = BUCKET;
         let posterPublicUrl: string | null = null;
         let posterCaptureFile: File | null = null;
         if (isVideoFile(file)) {
@@ -199,7 +204,11 @@ export function MediaLibrary({
               }),
             );
             setUploadProgress({ name: file.name, phase: "convert", ratio: 0.45 });
-            await transcodeOnServer({ data: { sourcePath: stagingPath, destPath: path } });
+            const transcoded = await transcodeOnServer({
+              data: { sourcePath: stagingPath, destPath: path },
+            });
+            publicUrl = transcoded.publicUrl;
+            storageBucket = transcoded.bucket;
             setUploadProgress({ name: file.name, phase: "convert", ratio: 1 });
           } else {
             let uploadFile: File = file;
@@ -212,7 +221,7 @@ export function MediaLibrary({
             }
             posterCaptureFile = uploadFile;
             setUploadProgress({ name: file.name, phase: "upload", ratio: needsVideoTranscode(file) ? 0.55 : 0 });
-            await uploadPreparedSiteFile(uploadFile, path, (phase, ratio) =>
+            const uploaded = await uploadPreparedSiteFile(uploadFile, path, (phase, ratio) =>
               setUploadProgress({
                 name: file.name,
                 phase: phase === "compress" ? "compress" : "upload",
@@ -221,32 +230,35 @@ export function MediaLibrary({
                   (phase === "compress" ? ratio * 0.15 : ratio * (needsVideoTranscode(file) ? 0.45 : 1)),
               }),
             );
+            publicUrl = uploaded.publicUrl;
+            storageBucket = uploaded.bucket;
           }
         } else {
           const ext = fileExtension(file.name) || "bin";
           path = `library/${mediaId}.${ext}`;
           setUploadProgress({ name: file.name, phase: "upload", ratio: 0 });
-          await uploadPreparedSiteFile(file, path, (phase, ratio) =>
+          const uploaded = await uploadPreparedSiteFile(file, path, (phase, ratio) =>
             setUploadProgress({
               name: file.name,
               phase: phase === "compress" ? "compress" : "upload",
               ratio,
             }),
           );
+          publicUrl = uploaded.publicUrl;
+          storageBucket = uploaded.bucket;
         }
-        const publicUrl = supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
         if (isVideoFile(file) && posterCaptureFile) {
           try {
             const { captureVideoPosterFromFile } = await import("@/lib/video-poster");
             const posterBlob = await captureVideoPosterFromFile(posterCaptureFile);
             const posterPath = `library/${mediaId}-poster.webp`;
-            const { error: posterError } = await supabase.storage.from(BUCKET).upload(posterPath, posterBlob, {
-              contentType: "image/webp",
-              upsert: true,
-            });
-            if (!posterError) {
-              posterPublicUrl = supabase.storage.from(BUCKET).getPublicUrl(posterPath).data.publicUrl;
-            }
+            const uploadedPoster = await uploadSiteMediaFile(
+              posterBlob,
+              posterPath,
+              undefined,
+              "image/webp",
+            );
+            posterPublicUrl = uploadedPoster.publicUrl;
           } catch {
             // Poster is optional; playback still works without it.
           }
@@ -263,7 +275,7 @@ export function MediaLibrary({
               external_provider: null,
               external_id: null,
               embed_url: null,
-              storage_bucket: BUCKET,
+              storage_bucket: storageBucket,
               storage_path: path,
               public_url: publicUrl,
               poster_url: isVideoFile(file) ? posterPublicUrl : null,
@@ -368,10 +380,16 @@ export function MediaLibrary({
     setBusy(true);
     try {
       const doomed = media.filter((item) => selected.includes(item.id));
+      const storageTargets = doomed.flatMap((item) => [
+        ...(item.storage_path || item.public_url
+          ? [{ bucket: item.storage_bucket || BUCKET, path: item.storage_path, url: item.public_url }]
+          : []),
+        ...(item.poster_url ? [{ bucket: item.storage_bucket || BUCKET, url: item.poster_url }] : []),
+      ]);
+      if (storageTargets.length > 0) {
+        await removeStorageObjects({ data: { items: storageTargets } });
+      }
       for (const item of doomed) {
-        if (item.storage_path) {
-          await supabase.storage.from(item.storage_bucket || BUCKET).remove([item.storage_path]);
-        }
         await remove({ data: { table, id: item.id } });
       }
       setSelected([]);
@@ -440,6 +458,8 @@ export function MediaLibrary({
                 <img
                   src={item.public_url ?? item.poster_url ?? ""}
                   alt={item.alt_text}
+                  loading="lazy"
+                  decoding="async"
                   className="h-24 w-20 object-cover"
                 />
               ) : isEmbedVideo(item) && embedSrc(item) ? (

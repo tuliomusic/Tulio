@@ -298,9 +298,8 @@ function Admin() {
                   try {
                     const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
                     const path = `home/hero-${Date.now()}.${ext}`;
-                    await uploadPreparedSiteFile(file, path);
-                    const url = supabase.storage.from("site-media").getPublicUrl(path).data.publicUrl;
-                    setHeroImage(url);
+                    const uploaded = await uploadPreparedSiteFile(file, path);
+                    setHeroImage(uploaded.publicUrl);
                     toast.success("Foto enviada. Salve para publicar.");
                   } catch (error) {
                     const raw = error instanceof Error ? error.message : "";
@@ -435,9 +434,8 @@ function Admin() {
                         try {
                           const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
                           const path = `home/section1-${slot}-${Date.now()}.${ext}`;
-                          await uploadPreparedSiteFile(file, path);
-                          const url = supabase.storage.from("site-media").getPublicUrl(path).data.publicUrl;
-                          setHome((current) => ({ ...current, [key]: url }));
+                          const uploaded = await uploadPreparedSiteFile(file, path);
+                          setHome((current) => ({ ...current, [key]: uploaded.publicUrl }));
                           toast.success("Foto enviada. Salve para publicar.");
                         } catch (error) {
                           const raw = error instanceof Error ? error.message : "";

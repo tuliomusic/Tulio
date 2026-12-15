@@ -47,5 +47,5 @@ test("gallery videos show poster cover before play", () => {
 test("storage MP4 cover uses inline video frame without canvas", () => {
   const cover = read("components/jula/VideoPosterCover.tsx");
   assert.doesNotMatch(cover, /createElement\("canvas"\)/);
-  assert.match(cover, /preload="auto"/);
+  assert.match(cover, /preload="metadata"/);
 });

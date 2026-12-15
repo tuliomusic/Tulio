@@ -40,7 +40,7 @@ export async function compressImageForUpload(
 
   onProgress?.(0.1);
   const img = await loadImage(file);
-  const maxSide = 4096;
+  const maxSide = 3000;
   let { width, height } = img;
   const scale = Math.min(1, maxSide / Math.max(width, height));
   width = Math.max(1, Math.round(width * scale));

@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { supabase } from "@/integrations/supabase/client";
 import { resetPresskitBrandLogos, savePresskitContent, setPresskitPassword } from "@/lib/admin.functions";
 import { uploadFailureHint } from "@/lib/media-budget";
 import {
@@ -58,9 +57,8 @@ export function PresskitAdminPanel({
     try {
       const ext = file.name.split(".").pop()?.toLowerCase() || "png";
       const path = `brand/logo-${slot}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
-      await uploadPreparedSiteFile(file, path);
-      const url = supabase.storage.from("site-media").getPublicUrl(path).data.publicUrl;
-      setLogos((prev) => ({ ...prev, [slot]: url }));
+      const uploaded = await uploadPreparedSiteFile(file, path);
+      setLogos((prev) => ({ ...prev, [slot]: uploaded.publicUrl }));
       toast.success("Arquivo enviado. Salve o presskit para publicar no site.");
     } catch (error) {
       const raw = error instanceof Error ? error.message : "";

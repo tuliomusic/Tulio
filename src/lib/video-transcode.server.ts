@@ -57,6 +57,48 @@ function canStreamCopy(codecs: { video: string; audio: string }) {
   return h264 && aac;
 }
 
+async function transcodeToMp4File(inputUrl: string, outFile: string): Promise<void> {
+  const codecs = await probeInput(inputUrl);
+  const copy = canStreamCopy(codecs);
+  const args = copy
+    ? ["-y", "-i", inputUrl, "-c", "copy", "-movflags", "+faststart", outFile]
+    : codecs.audio
+      ? [
+          "-y",
+          "-i",
+          inputUrl,
+          "-c:v",
+          "libx264",
+          "-preset",
+          "veryfast",
+          "-crf",
+          "23",
+          "-c:a",
+          "aac",
+          "-b:a",
+          "160k",
+          "-movflags",
+          "+faststart",
+          outFile,
+        ]
+      : [
+          "-y",
+          "-i",
+          inputUrl,
+          "-c:v",
+          "libx264",
+          "-preset",
+          "veryfast",
+          "-crf",
+          "23",
+          "-an",
+          "-movflags",
+          "+faststart",
+          outFile,
+        ];
+  await runFfmpeg(args);
+}
+
 export async function transcodeStorageVideo(
   supabaseAdmin: {
     storage: {
@@ -71,6 +113,7 @@ export async function transcodeStorageVideo(
           opts: { contentType: string; cacheControl: string; upsert: boolean },
         ) => Promise<{ error: unknown }>;
         remove: (paths: string[]) => Promise<{ error: unknown }>;
+        getPublicUrl: (path: string) => { data: { publicUrl: string } };
       };
     };
   },
@@ -86,46 +129,7 @@ export async function transcodeStorageVideo(
 
   const outFile = join(tmpdir(), `tulio-video-${randomUUID()}.mp4`);
   try {
-    const codecs = await probeInput(signed.signedUrl);
-    const copy = canStreamCopy(codecs);
-    const args = copy
-      ? ["-y", "-i", signed.signedUrl, "-c", "copy", "-movflags", "+faststart", outFile]
-      : codecs.audio
-        ? [
-            "-y",
-            "-i",
-            signed.signedUrl,
-            "-c:v",
-            "libx264",
-            "-preset",
-            "veryfast",
-            "-crf",
-            "23",
-            "-c:a",
-            "aac",
-            "-b:a",
-            "160k",
-            "-movflags",
-            "+faststart",
-            outFile,
-          ]
-        : [
-            "-y",
-            "-i",
-            signed.signedUrl,
-            "-c:v",
-            "libx264",
-            "-preset",
-            "veryfast",
-            "-crf",
-            "23",
-            "-an",
-            "-movflags",
-            "+faststart",
-            outFile,
-          ];
-    await runFfmpeg(args);
-
+    await transcodeToMp4File(signed.signedUrl, outFile);
     const body = await readFile(outFile);
     const { error: uploadError } = await supabaseAdmin.storage.from(BUCKET).upload(destPath, body, {
       contentType: "video/mp4",
@@ -138,5 +142,31 @@ export async function transcodeStorageVideo(
     await supabaseAdmin.storage.from(BUCKET).remove([sourcePath]).catch(() => undefined);
   }
 
-  return { destPath };
+  const publicUrl = supabaseAdmin.storage.from(BUCKET).getPublicUrl(destPath).data.publicUrl;
+  return { destPath, publicUrl, bucket: BUCKET };
+}
+
+/** Transcodes a video staged in Cloudflare R2 into a web-ready H.264/AAC MP4. */
+export async function transcodeR2Video(sourcePath: string, destPath: string) {
+  const { createR2PresignedGetUrl, deleteR2Objects, uploadR2Object } = await import(
+    "@/lib/r2.server"
+  );
+  const inputUrl = await createR2PresignedGetUrl(sourcePath, 60 * 60);
+  const outFile = join(tmpdir(), `tulio-video-${randomUUID()}.mp4`);
+  let publicUrl = "";
+  try {
+    await transcodeToMp4File(inputUrl, outFile);
+    const body = await readFile(outFile);
+    const uploaded = await uploadR2Object({
+      key: destPath,
+      body,
+      contentType: "video/mp4",
+    });
+    publicUrl = uploaded.publicUrl;
+  } finally {
+    await unlink(outFile).catch(() => undefined);
+    await deleteR2Objects([sourcePath]).catch(() => undefined);
+  }
+
+  return { destPath, publicUrl, bucket: "r2" as const };
 }

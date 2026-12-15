@@ -14,12 +14,17 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "format": "prettier --write .",
+    "r2:test": "node scripts/test-r2.mjs",
+    "r2:migrate": "node scripts/migrate-storage-to-r2.mjs",
+    "site:bootstrap": "node scripts/bootstrap-site.mjs",
     "test": "node --experimental-strip-types --test src/lib/hero-copy.test.ts src/lib/nocturna-home.test.ts src/lib/damped-scroll.test.ts src/lib/brand-assets.test.ts src/lib/mark-triangle.test.ts src/lib/footer-player.test.ts src/lib/nc-pad.test.ts src/lib/mobile-layout.test.ts src/lib/sets-order.test.ts src/lib/sets-to-tracks.test.ts src/lib/sets-cadastro-order.test.ts src/lib/sets-player-minimized.test.ts src/lib/gallery-groups.test.ts src/lib/social-order.test.ts src/lib/storage-limit.test.ts src/lib/media-external.test.ts src/lib/media-download.test.ts src/components/tulio/glyph-hover.test.ts src/lib/presskit-content.test.ts src/lib/media-format.test.ts src/lib/video-poster.test.ts src/lib/presskit-rider.test.ts src/lib/presskit-admin-rider-init.test.ts src/lib/presskit-admin-settings.test.ts src/lib/presskit-logo-variants.test.ts src/lib/sets-lead.test.ts src/lib/use-site-brand.test.ts src/lib/site-logo.test.ts src/lib/presskit-logo-urls.test.ts src/lib/tulio-storage-keys.test.ts"
   },
   "overrides": {
     "rolldown": "1.2.1"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1190.0",
+    "@aws-sdk/s3-request-presigner": "^3.1190.0",
     "@ffmpeg/ffmpeg": "^0.12.15",
     "@ffmpeg/util": "^0.12.2",
     "@hookform/resolvers": "^5.2.2",

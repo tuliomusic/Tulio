@@ -1,8 +1,8 @@
 import { cn } from "@/lib/utils";
 
 /**
- * MP4 capa when `poster_url` is missing: o elemento `<video>` exibe o frame buscado
- * (sem canvas/CORS — evita tela preta que o capture em canvas causava no Supabase).
+ * MP4 capa when `poster_url` is missing: usa `preload="metadata"` + `#t=0.2`
+ * para não baixar o vídeo inteiro (20–44 MB) no Desktop só para desenhar a capa.
  */
 export function VideoPosterCover({
   src,
@@ -13,12 +13,13 @@ export function VideoPosterCover({
   alt: string;
   className?: string;
 }) {
+  const posterSrc = src && !src.includes("#") ? `${src}#t=0.2` : src;
   return (
     <video
-      src={src}
+      src={posterSrc}
       muted
       playsInline
-      preload="auto"
+      preload="metadata"
       className={cn(className, "pointer-events-none")}
       aria-label={alt}
       onLoadedData={(event) => {
@@ -27,7 +28,7 @@ export function VideoPosterCover({
           const t = Number.isFinite(video.duration)
             ? Math.min(0.35, Math.max(0, video.duration - 0.05))
             : 0.1;
-          video.currentTime = t;
+          if (Math.abs(video.currentTime - t) > 0.05) video.currentTime = t;
         } catch {
           // ignore seek errors on very short clips
         }
