@@ -14,3 +14,11 @@ test("home abertura uses CMS ícone from presskit variants", () => {
   assert.match(tri, /resolveHomeEyeMarkSrc/);
   assert.match(tri, /useSiteBrand/);
 });
+
+test("useSiteBrand reads SSR root loaderData synchronously so incognito boot never flashes Tulio logo", () => {
+  const hook = read("lib/use-site-brand.ts");
+  assert.match(hook, /useMatches/);
+  assert.match(hook, /wordmarkUrl/);
+  const wordmark = read("components/tulio/TulioWordmark.tsx");
+  assert.match(wordmark, /isPending/);
+});

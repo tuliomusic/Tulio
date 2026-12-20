@@ -29,7 +29,12 @@ import {
 import { useDampedScroll } from "@/lib/damped-scroll";
 import { usePageTransitions } from "@/lib/page-transition";
 import { useIdleRoutePrefetch } from "@/lib/prefetch";
-import { DEFAULT_SITE_LOGO, siteIconUrl } from "@/lib/presskit-logo-variants";
+import {
+  DEFAULT_SITE_LOGO,
+  DEFAULT_SITE_WORDMARK,
+  siteIconUrl,
+  siteWordmarkUrl,
+} from "@/lib/presskit-logo-variants";
 import { getSiteSettings } from "@/lib/public.functions";
 import { resolveArtistName } from "@/lib/site-brand";
 
@@ -107,12 +112,20 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         staleTime: 60_000,
       });
       const iconUrl = siteIconUrl(settings.presskit_logo_urls, settings.logo_url);
+      const wordmarkUrl = siteWordmarkUrl(settings.presskit_logo_urls, settings.logo_url);
       return {
         artistName: resolveArtistName(settings.artist_name),
+        wordmarkUrl: wordmarkUrl || DEFAULT_SITE_WORDMARK,
+        iconUrl,
         faviconUrl: iconUrl !== DEFAULT_SITE_LOGO ? iconUrl : "/favicon.png?v=6",
       };
     } catch {
-      return { artistName: "Tulio", faviconUrl: "/favicon.png?v=6" };
+      return {
+        artistName: "Tulio",
+        wordmarkUrl: undefined as string | undefined,
+        iconUrl: undefined as string | undefined,
+        faviconUrl: "/favicon.png?v=6",
+      };
     }
   },
   head: ({ matches }) => {
