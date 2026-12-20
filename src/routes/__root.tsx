@@ -7,6 +7,7 @@ import {
   useRouterState,
   HeadContent,
   Scripts,
+  type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 import { Toaster } from "@/components/ui/sonner";
@@ -28,6 +29,9 @@ import {
 import { useDampedScroll } from "@/lib/damped-scroll";
 import { usePageTransitions } from "@/lib/page-transition";
 import { useIdleRoutePrefetch } from "@/lib/prefetch";
+import { DEFAULT_SITE_LOGO, siteIconUrl } from "@/lib/presskit-logo-variants";
+import { getSiteSettings } from "@/lib/public.functions";
+import { resolveArtistName } from "@/lib/site-brand";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -55,7 +59,7 @@ function NotFoundComponent() {
   );
 }
 
-function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
+function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
   const {t}=useI18n();
@@ -95,45 +99,67 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  head: () => ({
-    meta: [
-      { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "TULIO" },
-      { name: "description", content: "Site oficial de Tulio." },
-      { name: "author", content: "Tulio" },
-      { property: "og:type", content: "website" },
-      { property: "og:site_name", content: "TULIO" },
-      { property: "og:title", content: "TULIO" },
-      { property: "og:description", content: "Site oficial de TULIO: sets, releases, galeria e presskit." },
-      { property: "og:url", content: "https://www.tuliomusic.com" },
-      { property: "og:image", content: "https://www.tuliomusic.com/og-tulio.jpg" },
-      { property: "og:image:secure_url", content: "https://www.tuliomusic.com/og-tulio.jpg" },
-      { property: "og:image:type", content: "image/jpeg" },
-      { property: "og:image:width", content: "1200" },
-      { property: "og:image:height", content: "630" },
-      { property: "og:image:alt", content: "TULIO tocando nos decks" },
-      { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "TULIO" },
-      { name: "twitter:description", content: "Site oficial de TULIO: sets, releases, galeria e presskit." },
-      { name: "twitter:image", content: "https://www.tuliomusic.com/og-tulio.jpg" },
-      { name: "twitter:image:alt", content: "TULIO tocando nos decks" },
-    ],
-    links: [
-      {
-        rel: "stylesheet",
-        href: appCss,
-      },
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      {
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Funnel+Display:wght@400;500;600&family=Fragment+Mono:ital@0;1&display=swap",
-      },
-      { rel: "icon", href: "/favicon.png?v=6", type: "image/png", sizes: "32x32" },
-      { rel: "apple-touch-icon", href: "/apple-touch-icon.png?v=6", sizes: "180x180" },
-    ],
-  }),
+  loader: async ({ context }) => {
+    try {
+      const settings = await context.queryClient.ensureQueryData({
+        queryKey: ["site-settings"],
+        queryFn: () => getSiteSettings(),
+        staleTime: 60_000,
+      });
+      const iconUrl = siteIconUrl(settings.presskit_logo_urls, settings.logo_url);
+      return {
+        artistName: resolveArtistName(settings.artist_name),
+        faviconUrl: iconUrl !== DEFAULT_SITE_LOGO ? iconUrl : "/favicon.png?v=6",
+      };
+    } catch {
+      return { artistName: "Tulio", faviconUrl: "/favicon.png?v=6" };
+    }
+  },
+  head: ({ matches }) => {
+    const loaderData = matches?.[0]?.loaderData as
+      | { artistName?: string; faviconUrl?: string }
+      | undefined;
+    const brand = resolveArtistName(loaderData?.artistName);
+    const favicon = loaderData?.faviconUrl || "/favicon.png?v=6";
+    return {
+      meta: [
+        { charSet: "utf-8" },
+        { name: "viewport", content: "width=device-width, initial-scale=1" },
+        { title: brand },
+        { name: "description", content: `Site oficial de ${brand}.` },
+        { name: "author", content: brand },
+        { property: "og:type", content: "website" },
+        { property: "og:site_name", content: brand },
+        { property: "og:title", content: brand },
+        {
+          property: "og:description",
+          content: `Site oficial de ${brand}: sets, releases, galeria e presskit.`,
+        },
+        { property: "og:image:alt", content: `${brand} tocando nos decks` },
+        { name: "twitter:card", content: "summary_large_image" },
+        { name: "twitter:title", content: brand },
+        {
+          name: "twitter:description",
+          content: `Site oficial de ${brand}: sets, releases, galeria e presskit.`,
+        },
+        { name: "twitter:image:alt", content: `${brand} tocando nos decks` },
+      ],
+      links: [
+        {
+          rel: "stylesheet",
+          href: appCss,
+        },
+        { rel: "preconnect", href: "https://fonts.googleapis.com" },
+        { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
+        {
+          rel: "stylesheet",
+          href: "https://fonts.googleapis.com/css2?family=Funnel+Display:wght@400;500;600&family=Fragment+Mono:ital@0;1&display=swap",
+        },
+        { rel: "icon", href: favicon, sizes: "32x32" },
+        { rel: "apple-touch-icon", href: favicon, sizes: "180x180" },
+      ],
+    };
+  },
   shellComponent: RootShell,
   component: RootComponent,
   notFoundComponent: NotFoundComponent,

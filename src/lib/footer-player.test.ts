@@ -23,8 +23,8 @@ test("player glass is near-opaque so footer icons never read through it", () => 
   }
 });
 
-test("admin entry is the word Tulio in the copyright, not a visible ADM label", () => {
+test("admin entry is the artist brand in the copyright, not a visible ADM label", () => {
   const footer = read("components/jula/Footer.tsx");
-  assert.match(footer, /Copyright\{" "\}[\s\S]*?<Link to="\/auth"[^>]*>\s*Tulio\s*<\/Link>/);
+  assert.match(footer, /Copyright\{" "\}[\s\S]*?<Link to="\/auth"[^>]*>[\s\S]*?artistName[\s\S]*?<\/Link>/);
   assert.doesNotMatch(footer, />\s*ADM\s*</);
 });

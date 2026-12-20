@@ -42,7 +42,7 @@ const messages = {
     viewGallery: "Ver galeria",
     galleryEyebrow: "01 · Arquivo",
     galleryDescription:
-      "Fragmentos de pista, bastidores e encontros que atravessam a trajetória de Tulio.",
+      "Fragmentos de pista, bastidores e encontros que atravessam a trajetória de {artist}.",
     setsEyebrow: "02 · Escuta",
     setsDescription: "Sets de techno, secos e noturnos, feitos para a pista.",
     setsSoon: "Novos sets em breve.",
@@ -64,7 +64,7 @@ const messages = {
     highQualityHint:
       "Baixe cada foto pelo ícone ou selecione várias para receber tudo em um arquivo ZIP.",
     presskitAccess: "Acesso ao Presskit",
-    passwordPrompt: "Digite a senha fornecida pela equipe de Tulio.",
+    passwordPrompt: "Digite a senha fornecida pela equipe de {artist}.",
     presskitPassword: "Senha do Presskit",
     wrongPassword: "Senha incorreta.",
     checking: "Verificando…",
@@ -163,7 +163,7 @@ const messages = {
     viewGallery: "Ver galería",
     galleryEyebrow: "01 · Archivo",
     galleryDescription:
-      "Fragmentos de pista, bastidores y encuentros que recorren la trayectoria de Tulio.",
+      "Fragmentos de pista, bastidores y encuentros que recorren la trayectoria de {artist}.",
     setsEyebrow: "02 · Escucha",
     setsDescription:
       "Grabaciones que atraviesan House, Minimal, Electro y Trance, creadas para distintas pistas y atmósferas.",
@@ -186,7 +186,7 @@ const messages = {
     highQualityHint:
       "Descarga cada foto con el icono o selecciona varias para recibirlas en un archivo ZIP.",
     presskitAccess: "Acceso al Presskit",
-    passwordPrompt: "Introduce la contraseña proporcionada por el equipo de Tulio.",
+    passwordPrompt: "Introduce la contraseña proporcionada por el equipo de {artist}.",
     presskitPassword: "Contraseña del Presskit",
     wrongPassword: "Contraseña incorrecta.",
     checking: "Verificando…",
@@ -285,7 +285,7 @@ const messages = {
     viewGallery: "View gallery",
     galleryEyebrow: "01 · Archive",
     galleryDescription:
-      "Fragments from dance floors, backstage and encounters throughout Tulio's journey.",
+      "Fragments from dance floors, backstage and encounters throughout {artist}'s journey.",
     setsEyebrow: "02 · Listen",
     setsDescription:
       "Recordings spanning House, Minimal, Electro and Trance, built for different dance floors and atmospheres.",
@@ -308,7 +308,7 @@ const messages = {
     highQualityHint:
       "Download any photo from its icon, or select several to get them in a single ZIP file.",
     presskitAccess: "Presskit access",
-    passwordPrompt: "Enter the password provided by Tulio's team.",
+    passwordPrompt: "Enter the password provided by {artist}'s team.",
     presskitPassword: "Presskit password",
     wrongPassword: "Incorrect password.",
     checking: "Checking…",
@@ -407,7 +407,7 @@ const messages = {
     viewGallery: "Voir la galerie",
     galleryEyebrow: "01 · Archives",
     galleryDescription:
-      "Fragments de piste, coulisses et rencontres qui jalonnent le parcours de Tulio.",
+      "Fragments de piste, coulisses et rencontres qui jalonnent le parcours de {artist}.",
     setsEyebrow: "02 · Écoute",
     setsDescription:
       "Des enregistrements entre House, Minimal, Electro et Trance, conçus pour différentes pistes et atmosphères.",
@@ -430,7 +430,7 @@ const messages = {
     highQualityHint:
       "Téléchargez chaque photo via son icône ou sélectionnez-en plusieurs pour les recevoir dans un fichier ZIP.",
     presskitAccess: "Accès au Presskit",
-    passwordPrompt: "Saisissez le mot de passe fourni par l'équipe de Tulio.",
+    passwordPrompt: "Saisissez le mot de passe fourni par l'équipe de {artist}.",
     presskitPassword: "Mot de passe du Presskit",
     wrongPassword: "Mot de passe incorrect.",
     checking: "Vérification…",
@@ -529,7 +529,7 @@ const messages = {
     viewGallery: "Galerie ansehen",
     galleryEyebrow: "01 · Archiv",
     galleryDescription:
-      "Momente vom Dancefloor, hinter den Kulissen und Begegnungen auf Tulios Weg.",
+      "Momente vom Dancefloor, hinter den Kulissen und Begegnungen auf {artist}s Weg.",
     setsEyebrow: "02 · Hören",
     setsDescription:
       "Aufnahmen zwischen House, Minimal, Electro und Trance, geschaffen für unterschiedliche Floors und Atmosphären.",
@@ -552,7 +552,7 @@ const messages = {
     highQualityHint:
       "Lade jedes Foto über das Symbol herunter oder wähle mehrere aus, um sie als ZIP-Datei zu erhalten.",
     presskitAccess: "Presskit-Zugang",
-    passwordPrompt: "Gib das vom Tulio-Team bereitgestellte Passwort ein.",
+    passwordPrompt: "Gib das vom {artist}-Team bereitgestellte Passwort ein.",
     presskitPassword: "Presskit-Passwort",
     wrongPassword: "Falsches Passwort.",
     checking: "Wird geprüft…",
@@ -650,7 +650,8 @@ const messages = {
     visualTitle: "Het archief is nog stil.",
     viewGallery: "Bekijk galerij",
     galleryEyebrow: "01 · Archief",
-    galleryDescription: "Momenten van de dansvloer, backstage en ontmoetingen tijdens Tulio's reis.",
+    galleryDescription:
+      "Momenten van de dansvloer, backstage en ontmoetingen tijdens {artist}'s reis.",
     setsEyebrow: "02 · Luisteren",
     setsDescription:
       "Opnames van House, Minimal, Electro en Trance, gemaakt voor verschillende dansvloeren en sferen.",
@@ -673,7 +674,7 @@ const messages = {
     highQualityHint:
       "Download elke foto via het icoon of selecteer er meerdere om ze in één ZIP-bestand te ontvangen.",
     presskitAccess: "Toegang tot Presskit",
-    passwordPrompt: "Voer het wachtwoord in dat door Tulio's team is verstrekt.",
+    passwordPrompt: "Voer het wachtwoord in dat door het team van {artist} is verstrekt.",
     presskitPassword: "Presskit-wachtwoord",
     wrongPassword: "Onjuist wachtwoord.",
     checking: "Controleren…",

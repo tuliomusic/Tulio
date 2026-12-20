@@ -101,6 +101,50 @@ export const saveSettings = createServerFn({ method: "POST" })
     if (error) throw error;
     return { ok: true };
   });
+export const saveArtistBrand = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({ artist_name: z.string().trim().min(1).max(120) }).parse(input))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context);
+    const { error } = await context.supabase
+      .from("site_settings")
+      .update({ artist_name: data.artist_name, updated_at: new Date().toISOString() })
+      .eq("singleton_key", "main");
+    if (error) throw error;
+    return { ok: true };
+  });
+
+async function syncRowTranslations(
+  supabase: any,
+  table: string,
+  matchCol: string,
+  matchVal: string,
+  fields: Record<string, string | null | undefined>,
+  manualOverrides?: unknown,
+) {
+  try {
+    const { buildAutoTranslations } = await import("@/lib/translate.server");
+    const existingRes = await supabase
+      .from(table)
+      .select("translations")
+      .eq(matchCol, matchVal)
+      .maybeSingle();
+    if (existingRes.error) return false;
+    const translations = await buildAutoTranslations(
+      fields,
+      existingRes.data?.translations,
+      manualOverrides,
+    );
+    const upd = await supabase
+      .from(table)
+      .update({ translations, updated_at: new Date().toISOString() })
+      .eq(matchCol, matchVal);
+    return !upd.error;
+  } catch {
+    return false;
+  }
+}
+
 export const savePresskitContent = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) =>
@@ -116,6 +160,7 @@ export const savePresskitContent = createServerFn({ method: "POST" })
           escrita_escura: z.string().trim().max(800).nullable(),
         }),
         presskit_rider: z.array(z.array(z.string().trim().min(1).max(200)).min(1)).min(1).max(40),
+        translations: z.record(z.record(z.string())).optional(),
       })
       .parse(input),
   )
@@ -141,6 +186,14 @@ export const savePresskitContent = createServerFn({ method: "POST" })
       .update({ booking_email: data.booking_email, updated_at: new Date().toISOString() })
       .eq("singleton_key", "main");
     if (homeError) throw homeError;
+    await syncRowTranslations(
+      context.supabase,
+      "site_settings",
+      "singleton_key",
+      "main",
+      { release_body: data.release_body },
+      data.translations,
+    );
     return { ok: true };
   });
 
@@ -188,6 +241,11 @@ export const saveSetsDescription = createServerFn({ method: "POST" })
       } as never)
       .eq("singleton_key", "main");
     if (error) throw error;
+    if (data.sets_description) {
+      await syncRowTranslations(context.supabase, "site_settings", "singleton_key", "main", {
+        sets_description: data.sets_description,
+      });
+    }
     return { ok: true };
   });
 const socialUrl = z
@@ -253,6 +311,7 @@ export const saveTulioHome = createServerFn({ method: "POST" })
         hero_title: z.string().trim().max(120).optional(),
         hero_body: z.string().max(10000).optional(),
         hero_image_url: homeImage.optional(),
+        translations: z.record(z.record(z.string())).optional(),
         social_order: z
           .array(z.enum(DEFAULT_SOCIAL_ORDER as [SocialKey, ...SocialKey[]]))
           .optional(),
@@ -261,7 +320,7 @@ export const saveTulioHome = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     await assertAdmin(context);
-    const { social_order, ...fields } = data;
+    const { social_order, translations: manualTranslations, ...fields } = data;
     const clean = Object.fromEntries(
       Object.entries(fields)
         .filter(([, value]) => value !== undefined)
@@ -281,7 +340,88 @@ export const saveTulioHome = createServerFn({ method: "POST" })
         .eq("singleton_key", "main");
       orderSaved = !order.error;
     }
+    if (data.hero_title || data.hero_body || manualTranslations) {
+      await syncRowTranslations(
+        context.supabase,
+        "tulio_home",
+        "singleton_key",
+        "main",
+        { hero_title: data.hero_title, hero_body: data.hero_body },
+        manualTranslations,
+      );
+    }
     return { ok: true, orderSaved };
+  });
+
+export const translateAllSiteContent = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context);
+    let updatedCount = 0;
+
+    const [settingsRes, homeRes, datesRes, releasesRes, setsRes, liveSetsRes] = await Promise.all([
+      context.supabase
+        .from("site_settings")
+        .select("release_title, release_body, sets_description")
+        .eq("singleton_key", "main")
+        .maybeSingle(),
+      context.supabase
+        .from("tulio_home")
+        .select("hero_title, hero_body")
+        .eq("singleton_key", "main")
+        .maybeSingle(),
+      context.supabase.from("upcoming_dates").select("id, description"),
+      context.supabase.from("releases").select("id, description"),
+      context.supabase.from("sets").select("id, description"),
+      context.supabase.from("live_sets").select("id, description"),
+    ]);
+
+    if (settingsRes.data) {
+      const s = settingsRes.data as {
+        release_title?: string | null;
+        release_body?: string | null;
+        sets_description?: string | null;
+      };
+      if (
+        await syncRowTranslations(context.supabase, "site_settings", "singleton_key", "main", {
+          release_title: s.release_title,
+          release_body: s.release_body,
+          sets_description: s.sets_description,
+        })
+      ) {
+        updatedCount++;
+      }
+    }
+
+    if (homeRes.data) {
+      const h = homeRes.data as { hero_title?: string | null; hero_body?: string | null };
+      if (
+        await syncRowTranslations(context.supabase, "tulio_home", "singleton_key", "main", {
+          hero_title: h.hero_title,
+          hero_body: h.hero_body,
+        })
+      ) {
+        updatedCount++;
+      }
+    }
+
+    const rowGroups: Array<[string, Array<{ id: string; description?: string | null }>]> = [
+      ["upcoming_dates", (datesRes.data ?? []) as Array<{ id: string; description?: string | null }>],
+      ["releases", (releasesRes.data ?? []) as Array<{ id: string; description?: string | null }>],
+      ["sets", (setsRes.data ?? []) as Array<{ id: string; description?: string | null }>],
+      ["live_sets", (liveSetsRes.data ?? []) as Array<{ id: string; description?: string | null }>],
+    ];
+
+    for (const [table, rows] of rowGroups) {
+      for (const row of rows) {
+        if (!row.description?.trim()) continue;
+        if (await syncRowTranslations(context.supabase, table, "id", row.id, { description: row.description })) {
+          updatedCount++;
+        }
+      }
+    }
+
+    return { ok: true, updatedCount };
   });
 export const saveAdminItem = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -386,6 +526,21 @@ export const saveAdminItem = createServerFn({ method: "POST" })
       .select()
       .single();
     if (error) throw error;
+    const row = saved as { id?: string; description?: string | null; body?: string | null };
+    if (row?.id) {
+      if (
+        (data.table === "releases" || data.table === "sets" || data.table === "live_sets") &&
+        row.description?.trim()
+      ) {
+        await syncRowTranslations(context.supabase, data.table, "id", row.id, {
+          description: row.description,
+        });
+      } else if (data.table === "release_sections" && row.body?.trim()) {
+        await syncRowTranslations(context.supabase, "release_sections", "id", row.id, {
+          body: row.body,
+        });
+      }
+    }
     return saved;
   });
 export const deleteAdminItem = createServerFn({ method: "POST" })

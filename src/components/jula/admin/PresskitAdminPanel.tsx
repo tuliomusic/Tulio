@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Save, Trash2, Upload } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,6 +23,11 @@ import {
 } from "@/lib/presskit-logo-variants";
 import { parsePresskitRider, riderLinesFromText, riderTextFromLines } from "@/lib/presskit-rider";
 import { coercePresskitAdminSettings, type PresskitAdminSettings } from "@/lib/presskit-admin-settings";
+import {
+  TRANSLATION_TARGET_LOCALES,
+  parseTranslations,
+  type TranslationsMap,
+} from "@/lib/translations";
 import { uploadPreparedSiteFile } from "@/lib/upload-prepared";
 
 export function PresskitAdminPanel({
@@ -40,6 +45,14 @@ export function PresskitAdminPanel({
   const resetBrandLogos = useServerFn(resetPresskitBrandLogos);
   const savePass = useServerFn(setPresskitPassword);
   const [releaseBody, setReleaseBody] = useState(settings.release_body);
+  const [releaseTranslations, setReleaseTranslations] = useState<TranslationsMap>(() =>
+    parseTranslations((settingsRaw as { translations?: unknown } | null | undefined)?.translations),
+  );
+  useEffect(() => {
+    setReleaseTranslations(
+      parseTranslations((settingsRaw as { translations?: unknown } | null | undefined)?.translations),
+    );
+  }, [settingsRaw]);
   const [booking, setBooking] = useState(bookingEmail);
   const [riderText, setRiderText] = useState(() =>
     riderTextFromLines(parsePresskitRider(settings.presskit_rider)),
@@ -82,6 +95,7 @@ export function PresskitAdminPanel({
           logo_url,
           presskit_logo_urls: variants,
           presskit_rider: riderLinesFromText(riderText),
+          translations: releaseTranslations,
         },
       });
       await onSaved();
@@ -118,6 +132,30 @@ export function PresskitAdminPanel({
           (flag Presskit).
         </p>
         <Textarea className="min-h-56" value={releaseBody} onChange={(e) => setReleaseBody(e.target.value)} />
+        <details className="mt-4 border border-border p-4">
+          <summary className="cursor-pointer font-mono text-xs uppercase tracking-[.15em] text-muted-foreground">
+            Traduções do release (EN / ES / FR / DE / NL) — opcional, preenchido automaticamente ao
+            salvar
+          </summary>
+          <div className="mt-4 space-y-4">
+            {TRANSLATION_TARGET_LOCALES.map((loc) => (
+              <div key={loc} className="space-y-1.5">
+                <p className="font-mono text-xs uppercase tracking-[.15em] text-primary">{loc}</p>
+                <Textarea
+                  className="min-h-28"
+                  placeholder={`Release (${loc})`}
+                  value={releaseTranslations[loc]?.["release_body"] ?? ""}
+                  onChange={(e) =>
+                    setReleaseTranslations((prev) => ({
+                      ...prev,
+                      [loc]: { ...(prev[loc] ?? {}), release_body: e.target.value },
+                    }))
+                  }
+                />
+              </div>
+            ))}
+          </div>
+        </details>
       </section>
 
       <section className="max-w-4xl border border-border bg-card p-6">

@@ -38,7 +38,12 @@ function looksLikeOpaqueStorageStem(stem: string): boolean {
   return false;
 }
 
-function stemForDownload(item: DownloadableMedia, urlBaseName: string): string {
+function stemForDownload(
+  item: DownloadableMedia,
+  urlBaseName: string,
+  prefix = DOWNLOAD_FILENAME_PREFIX,
+): string {
+  const cleanPrefix = slugify(prefix) || DOWNLOAD_FILENAME_PREFIX;
   const fromUrl = slugify(urlBaseName);
   const fromTitle = slugify(item.title);
   const raw =
@@ -49,19 +54,19 @@ function stemForDownload(item: DownloadableMedia, urlBaseName: string): string {
     "media";
   const stripped = raw.replace(/^(jula|tulio)-/i, "");
   const stem = slugify(stripped) || slugify(raw) || "media";
-  if (stem.startsWith(DOWNLOAD_FILENAME_PREFIX)) return stem;
-  return `${DOWNLOAD_FILENAME_PREFIX}-${stem}`;
+  if (stem.startsWith(cleanPrefix)) return stem;
+  return `${cleanPrefix}-${stem}`;
 }
 
 /** Builds a sensible filename such as `tulio-gigs-01.webp`. */
-export function mediaFilename(item: DownloadableMedia, mimeType?: string) {
+export function mediaFilename(item: DownloadableMedia, mimeType?: string, prefix?: string) {
   const path = (item.public_url ?? "").split(/[?#]/)[0] ?? "";
   const base = decodeURIComponent(path.split("/").pop() ?? "");
   const dot = base.lastIndexOf(".");
   const urlExt = dot > 0 ? base.slice(dot + 1).toLowerCase() : "";
   const ext = urlExt || (mimeType ? EXTENSIONS[mimeType.split(";")[0]!.trim()] : "") || "jpg";
   const urlStem = dot > 0 ? base.slice(0, dot) : base;
-  return `${stemForDownload(item, urlStem)}.${ext}`;
+  return `${stemForDownload(item, urlStem, prefix)}.${ext}`;
 }
 
 function saveBlob(blob: Blob, filename: string) {
@@ -102,13 +107,13 @@ async function fetchBlob(url: string) {
 }
 
 /** Downloads a single file. Falls back to a direct link if the fetch fails. */
-export async function downloadMedia(item: DownloadableMedia) {
+export async function downloadMedia(item: DownloadableMedia, prefix?: string) {
   if (!item.public_url) throw new Error("Missing URL");
   try {
     const blob = await fetchBlob(item.public_url);
-    saveBlob(blob, mediaFilename(item, blob.type));
+    saveBlob(blob, mediaFilename(item, blob.type, prefix));
   } catch {
-    directDownload(item.public_url, mediaFilename(item));
+    directDownload(item.public_url, mediaFilename(item, undefined, prefix));
   }
 }
 
@@ -124,6 +129,7 @@ export async function downloadMediaZip(
   items: DownloadableMedia[],
   zipName: string,
   onProgress?: (progress: ZipProgress) => void,
+  prefix?: string,
 ) {
   const { zipSync } = await import("fflate");
   const files: Record<string, Uint8Array> = {};
@@ -148,7 +154,7 @@ export async function downloadMediaZip(
       try {
         if (!item.public_url) throw new Error("Missing URL");
         const blob = await fetchBlob(item.public_url);
-        files[uniqueName(mediaFilename(item, blob.type))] = new Uint8Array(
+        files[uniqueName(mediaFilename(item, blob.type, prefix))] = new Uint8Array(
           await blob.arrayBuffer(),
         );
       } catch {

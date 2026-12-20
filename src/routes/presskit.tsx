@@ -16,6 +16,8 @@ import {
 } from "@/lib/presskit-logo-variants";
 import { getSiteSettings, getTulioHome } from "@/lib/public.functions";
 import { useI18n } from "@/lib/i18n";
+import { brandFileSlug, brandFromMatches, brandPageTitle } from "@/lib/site-brand";
+import { pickLocalizedText } from "@/lib/translations";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/presskit")({
@@ -33,19 +35,25 @@ export const Route = createFileRoute("/presskit")({
       content,
     };
   },
-  head: () => ({
-    meta: [
-      { title: "Presskit — TULIO" },
-      { name: "description", content: "Presskit oficial de Tulio para contratantes e imprensa." },
-      { property: "og:title", content: "Presskit — TULIO" },
-      {
-        property: "og:description",
-        content: "Materiais oficiais, release e rider técnico de Tulio.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: ({ matches }) => {
+    const brand = brandFromMatches(matches);
+    return {
+      meta: [
+        { title: brandPageTitle(brand, "Presskit") },
+        {
+          name: "description",
+          content: `Presskit oficial de ${brand} para contratantes e imprensa.`,
+        },
+        { property: "og:title", content: brandPageTitle(brand, "Presskit") },
+        {
+          property: "og:description",
+          content: `Materiais oficiais, release e rider técnico de ${brand}.`,
+        },
+        { property: "og:type", content: "website" },
+        { name: "twitter:card", content: "summary_large_image" },
+      ],
+    };
+  },
   component: Presskit,
   errorComponent: PresskitError,
   notFoundComponent: () => null,
@@ -88,8 +96,16 @@ function GridPlaceholder({ label }: { label?: string | undefined }) {
 }
 
 function Presskit() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const data = Route.useLoaderData();
+  const artistName = data.settings.artist_name || "Tulio";
+  const fileSlug = brandFileSlug(artistName);
+  const localizedReleaseBody = pickLocalizedText(
+    data.settings.release_body,
+    (data.settings as { translations?: unknown }).translations,
+    "release_body",
+    locale,
+  );
   const router = useRouter();
   const unlock = useServerFn(unlockPresskit);
   const loadContent = useServerFn(getPresskitContent);
@@ -158,7 +174,7 @@ function Presskit() {
               <GlyphHover text={t("release")} stepMs={TITLE_STEP_MS} />
             </h2>
             <div className="mt-6 space-y-5 text-base leading-7 text-muted-foreground">
-              {data.settings.release_body.split("\n\n").map((p, i) => (
+              {localizedReleaseBody.split("\n\n").map((p, i) => (
                 <p key={i}>{p}</p>
               ))}
             </div>
@@ -233,7 +249,7 @@ function Presskit() {
                         setDownloadingGroup(group.id);
                         void downloadPresskitLogosZip(
                           presskitLogoUrlsForDownload(logoVariants, group.id),
-                          group.id === "icon" ? "tulio-icone.zip" : "tulio-logos.zip",
+                          group.id === "icon" ? `${fileSlug}-icone.zip` : `${fileSlug}-logos.zip`,
                         )
                           .catch(() => toast.error(t("unavailable")))
                           .finally(() => setDownloadingGroup(null));
@@ -288,7 +304,9 @@ function Presskit() {
             <h2 className="mt-8 text-3xl uppercase">
               <GlyphHover text={t("presskitAccess")} stepMs={TITLE_STEP_MS} />
             </h2>
-            <p className="mt-3 text-sm leading-6 text-muted-foreground">{t("passwordPrompt")}</p>
+            <p className="mt-3 text-sm leading-6 text-muted-foreground">
+              {t("passwordPrompt", { artist: artistName })}
+            </p>
             <Input
               className="mt-7 h-11"
               type="password"

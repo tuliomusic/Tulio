@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
-import type { Database } from "@/integrations/supabase/types";
+import type { Database, Json } from "@/integrations/supabase/types";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 export type UpcomingDate = {
@@ -14,6 +14,7 @@ export type UpcomingDate = {
   venue: string | null;
   city: string | null;
   description: string | null;
+  translations?: Json | null;
   ticket_url: string | null;
   /** Uploaded image if set, otherwise the ticket page preview image. */
   image: string | null;
@@ -39,20 +40,38 @@ export const getUpcomingDates = createServerFn({ method: "GET" }).handler(
       return mockUpcomingDates(todayInSaoPaulo());
     }
     const { publicSupabase } = await import("@/lib/supabase-public.server");
-    const { data, error } = await publicSupabase()
+    const db = publicSupabase();
+    const primary = await db
       .from("upcoming_dates")
       .select(
-        "id,name,description,event_date,event_time,venue,city,ticket_url,ticket_image_url,image_url",
+        "id,name,description,translations,event_date,event_time,venue,city,ticket_url,ticket_image_url,image_url",
       )
       .eq("published", true)
       .gte("event_date", todayInSaoPaulo())
       .order("event_date")
       .order("event_time", { nullsFirst: false });
+
+    const { data, error } = primary.error
+      ? await db
+          .from("upcoming_dates")
+          .select(
+            "id,name,description,event_date,event_time,venue,city,ticket_url,ticket_image_url,image_url",
+          )
+          .eq("published", true)
+          .gte("event_date", todayInSaoPaulo())
+          .order("event_date")
+          .order("event_time", { nullsFirst: false })
+      : primary;
     if (error) throw error;
-    return (data ?? []).map(({ image_url, ticket_image_url, ...row }) => ({
-      ...row,
-      image: image_url ?? ticket_image_url ?? null,
-    }));
+    return (data ?? []).map((row) => {
+      const { image_url, ticket_image_url, ...rest } = row as typeof row & {
+        translations?: Json | null;
+      };
+      return {
+        ...rest,
+        image: image_url ?? ticket_image_url ?? null,
+      };
+    });
   },
 );
 
@@ -133,6 +152,28 @@ export const saveUpcomingDate = createServerFn({ method: "POST" })
       .select()
       .single();
     if (error) throw error;
+    if (saved?.id && saved.description?.trim()) {
+      try {
+        const { buildAutoTranslations } = await import("@/lib/translate.server");
+        const existing = await context.supabase
+          .from("upcoming_dates")
+          .select("translations")
+          .eq("id", saved.id)
+          .maybeSingle();
+        if (!existing.error) {
+          const translations = await buildAutoTranslations(
+            { description: saved.description },
+            (existing.data as { translations?: unknown } | null)?.translations,
+          );
+          await context.supabase
+            .from("upcoming_dates")
+            .update({ translations, updated_at: new Date().toISOString() })
+            .eq("id", saved.id);
+        }
+      } catch {
+        // Keep date saved even if translation table migration hasn't run yet.
+      }
+    }
     return saved;
   });
 

@@ -5,22 +5,27 @@ import { GlyphHover, TITLE_STEP_MS } from "@/components/tulio/GlyphHover";
 import { Button } from "@/components/ui/button";
 import { getPublicMusic } from "@/lib/public.functions";
 import { useI18n } from "@/lib/i18n";
+import { brandFromMatches, brandPageTitle } from "@/lib/site-brand";
+import { pickLocalizedText } from "@/lib/translations";
 
 export const Route = createFileRoute("/releases")({
   loader: () => getPublicMusic(),
-  head: () => ({
-    meta: [
-      { title: "Releases — TULIO" },
-      {
-        name: "description",
-        content: "Lançamentos oficiais de Tulio e links para plataformas digitais.",
-      },
-      { property: "og:title", content: "Releases — TULIO" },
-      { property: "og:description", content: "Discografia e downloads oficiais de Tulio." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: ({ matches }) => {
+    const brand = brandFromMatches(matches);
+    return {
+      meta: [
+        { title: brandPageTitle(brand, "Releases") },
+        {
+          name: "description",
+          content: `Lançamentos oficiais de ${brand} e links para plataformas digitais.`,
+        },
+        { property: "og:title", content: brandPageTitle(brand, "Releases") },
+        { property: "og:description", content: `Discografia e downloads oficiais de ${brand}.` },
+        { property: "og:type", content: "website" },
+        { name: "twitter:card", content: "summary_large_image" },
+      ],
+    };
+  },
   component: Releases,
   errorComponent: () => <Empty />,
   notFoundComponent: () => null,
@@ -72,7 +77,7 @@ function PlatformIcon({ platform }: { platform: string }) {
 }
 
 function Releases() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { releases, links } = Route.useLoaderData();
   return (
     <main className="nc-page bg-black">
@@ -105,7 +110,14 @@ function Releases() {
                 </p>
               )}
               {release.description && (
-                <p className="mt-3 text-muted-foreground">{release.description}</p>
+                <p className="mt-3 text-muted-foreground">
+                  {pickLocalizedText(
+                    release.description,
+                    (release as { translations?: unknown }).translations,
+                    "description",
+                    locale,
+                  )}
+                </p>
               )}
               <div className="mt-6 flex flex-wrap gap-2">
                 {links

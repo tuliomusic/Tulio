@@ -7,19 +7,23 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { adminLogin } from "@/lib/auth.functions";
 import { supabase } from "@/integrations/supabase/client";
+import { brandFromMatches, brandPageTitle } from "@/lib/site-brand";
 
 export const Route = createFileRoute("/auth")({
-  head: () => ({
-    meta: [
-      { title: "Admin — TULIO" },
-      { name: "description", content: "Acesso restrito ao painel de conteúdo de Tulio." },
-      { property: "og:title", content: "Admin — TULIO" },
-      { property: "og:description", content: "Acesso restrito." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-      { name: "robots", content: "noindex" },
-    ],
-  }),
+  head: ({ matches }) => {
+    const brand = brandFromMatches(matches);
+    return {
+      meta: [
+        { title: brandPageTitle(brand, "Admin") },
+        { name: "description", content: `Acesso restrito ao painel de conteúdo de ${brand}.` },
+        { property: "og:title", content: brandPageTitle(brand, "Admin") },
+        { property: "og:description", content: "Acesso restrito." },
+        { property: "og:type", content: "website" },
+        { name: "twitter:card", content: "summary" },
+        { name: "robots", content: "noindex" },
+      ],
+    };
+  },
   component: Auth,
 });
 

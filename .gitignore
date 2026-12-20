@@ -40,3 +40,5 @@ dist-ssr
 
 public/og-tulio.jpg
 .env
+.env.*
+!.env.example

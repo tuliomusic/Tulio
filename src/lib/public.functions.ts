@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
-import type { Database } from "@/integrations/supabase/types";
+import type { Database, Json } from "@/integrations/supabase/types";
 import { DEFAULT_HERO_TITLE } from "@/lib/hero-copy";
+import { resolveArtistName } from "@/lib/site-brand";
 import { carouselPhotos, siteParties, sitePhotos, siteVideos } from "@/lib/site-photos";
 import { resolveVideoPosterUrl } from "@/lib/video-poster";
 
@@ -59,17 +60,17 @@ export const getTulioHome = createServerFn({ method: "GET" }).handler(async () =
       )
       .eq("singleton_key", "main")
       .maybeSingle();
-    if (error || !data) return tulioHomeDefaults;
-    // Separate query so a missing column (before 0017 is applied) never breaks the home.
-    const order = await db
-      .from("tulio_home")
-      .select("social_order")
-      .eq("singleton_key", "main")
-      .maybeSingle();
+    if (error || !data) return { ...tulioHomeDefaults, translations: null as Json | null };
+    // Separate query so a missing column (before 0017/0023 is applied) never breaks the home.
+    const [order, translationsRes] = await Promise.all([
+      db.from("tulio_home").select("social_order").eq("singleton_key", "main").maybeSingle(),
+      db.from("tulio_home").select("translations").eq("singleton_key", "main").maybeSingle(),
+    ]);
     return {
       ...tulioHomeDefaults,
       ...data,
       social_order: order.error ? null : (order.data?.social_order ?? null),
+      translations: (translationsRes.error ? null : (translationsRes.data?.translations ?? null)) as Json | null,
       section1_image_url: data.section1_image_url || tulioHomeDefaults.section1_image_url,
       section1_image_alt: data.section1_image_alt || tulioHomeDefaults.section1_image_alt,
       section1_right_image_url: data.section1_right_image_url || tulioHomeDefaults.section1_right_image_url,
@@ -79,53 +80,67 @@ export const getTulioHome = createServerFn({ method: "GET" }).handler(async () =
       booking_email: data.booking_email || tulioHomeDefaults.booking_email,
     };
   } catch {
-    return tulioHomeDefaults;
+    return { ...tulioHomeDefaults, translations: null as Json | null };
   }
 });
 
 export const getSiteSettings = createServerFn({ method: "GET" }).handler(async () => {
   try {
     const { publicSupabase } = await import("@/lib/supabase-public.server");
-    const { data, error } = await publicSupabase()
+    const db = publicSupabase();
+    const { data, error } = await db
       .from("site_settings")
       .select(
         "artist_name, release_title, release_body, logo_url, player_enabled, player_shuffle, sets_shuffle, instagram_url, soundcloud_url, spotify_url, youtube_url, bandcamp_url",
       )
       .limit(1)
       .maybeSingle();
-    if (error || !data) return { ...tulioSettings, sets_description: null as string | null };
-    // Separate query so a missing column (before ajustes.sql is applied) never breaks the settings.
-    const extra = await publicSupabase()
-      .from("site_settings")
-      .select("sets_description" as "id")
-      .limit(1)
-      .maybeSingle();
+    if (error || !data) {
+      return {
+        ...tulioSettings,
+        sets_description: null as string | null,
+        presskit_logo_urls: null as Json | null,
+        presskit_rider: null as Json | null,
+        translations: null as Json | null,
+      };
+    }
+    // Separate queries so missing optional columns (before migrations are applied) never break settings.
+    const [extra, extraRow, translationsRow] = await Promise.all([
+      db.from("site_settings").select("sets_description" as "id").limit(1).maybeSingle(),
+      db
+        .from("site_settings")
+        .select("presskit_rider, presskit_logo_urls")
+        .eq("singleton_key", "main")
+        .maybeSingle(),
+      db
+        .from("site_settings")
+        .select("translations")
+        .eq("singleton_key", "main")
+        .maybeSingle(),
+    ]);
     const sets_description =
       ((extra.data as unknown as { sets_description?: string | null } | null)?.sets_description ??
         null) as string | null;
-    const extraRow = await publicSupabase()
-      .from("site_settings")
-      .select("presskit_rider, presskit_logo_urls")
-      .eq("singleton_key", "main")
-      .maybeSingle();
-    const presskit_rider = extraRow.error
+    const presskit_rider = (extraRow.error
       ? null
-      : ((extraRow.data as { presskit_rider?: unknown } | null)?.presskit_rider ?? null);
-    const presskit_logo_urls = extraRow.error
+      : ((extraRow.data as { presskit_rider?: Json | null } | null)?.presskit_rider ?? null)) as Json | null;
+    const presskit_logo_urls = (extraRow.error
       ? null
-      : ((extraRow.data as { presskit_logo_urls?: unknown } | null)?.presskit_logo_urls ?? null);
+      : ((extraRow.data as { presskit_logo_urls?: Json | null } | null)?.presskit_logo_urls ?? null)) as Json | null;
+    const translations = (translationsRow.error
+      ? null
+      : ((translationsRow.data as { translations?: Json | null } | null)?.translations ?? null)) as Json | null;
 
-    // The shared settings row still belongs to another artist. Keep Tulio's
-    // public links on this site; release and logo come from the CMS when set.
     return {
       ...tulioSettings,
       ...data,
-      artist_name: tulioSettings.artist_name,
+      artist_name: resolveArtistName(data.artist_name),
       release_title: data.release_title?.trim() ? data.release_title : tulioSettings.release_title,
       release_body: data.release_body?.trim() ? data.release_body : tulioSettings.release_body,
       logo_url: data.logo_url ?? tulioSettings.logo_url,
       presskit_logo_urls,
       presskit_rider,
+      translations,
       instagram_url: tulioSettings.instagram_url,
       soundcloud_url: tulioSettings.soundcloud_url,
       spotify_url: tulioSettings.spotify_url,
@@ -135,7 +150,13 @@ export const getSiteSettings = createServerFn({ method: "GET" }).handler(async (
       sets_description,
     };
   } catch {
-    return { ...tulioSettings, sets_description: null as string | null };
+    return {
+      ...tulioSettings,
+      sets_description: null as string | null,
+      presskit_logo_urls: null as Json | null,
+      presskit_rider: null as Json | null,
+      translations: null as Json | null,
+    };
   }
 });
 const emptyMusic = () => ({

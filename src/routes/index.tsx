@@ -12,14 +12,21 @@ import { getNocturnaHomeCopy } from "@/lib/nocturna-home";
 import { useI18n } from "@/lib/i18n";
 import { signalIntroReady } from "@/lib/intro";
 import { siteIconUrl } from "@/lib/presskit-logo-variants";
+import { brandFromMatches, brandPageTitle } from "@/lib/site-brand";
+import { pickLocalizedText } from "@/lib/translations";
+import { useSiteBrand } from "@/lib/use-site-brand";
 
 export const Route = createFileRoute("/")({
   loader: async () => {
     const fallbackSettings = {
-      artist_name: "TULIO",
+      artist_name: "Tulio",
       release_title: "Release TULIO",
       release_body: "",
       logo_url: null,
+      presskit_logo_urls: null,
+      presskit_rider: null,
+      translations: null,
+      sets_description: null,
       player_enabled: false,
       player_shuffle: false,
       sets_shuffle: false,
@@ -41,22 +48,25 @@ export const Route = createFileRoute("/")({
       home: homeResult.status === "fulfilled" ? homeResult.value : tulioHomeDefaults,
     };
   },
-  head: () => ({
-    meta: [
-      { title: "TULIO" },
-      {
-        name: "description",
-        content: "Tulio — DJ. Techno, glitch e dark. Sets, lançamentos, galeria e presskit.",
-      },
-      { property: "og:title", content: "TULIO" },
-      {
-        property: "og:description",
-        content: "Sets, lançamentos, galeria e presskit oficial de Tulio.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: ({ matches }) => {
+    const brand = brandFromMatches(matches);
+    return {
+      meta: [
+        { title: brandPageTitle(brand) },
+        {
+          name: "description",
+          content: `${brand} — DJ. Techno, glitch e dark. Sets, lançamentos, galeria e presskit.`,
+        },
+        { property: "og:title", content: brandPageTitle(brand) },
+        {
+          property: "og:description",
+          content: `Sets, lançamentos, galeria e presskit oficial de ${brand}.`,
+        },
+        { property: "og:type", content: "website" },
+        { name: "twitter:card", content: "summary_large_image" },
+      ],
+    };
+  },
   component: Home,
   errorComponent: HomeError,
   notFoundComponent: () => null,
@@ -64,6 +74,7 @@ export const Route = createFileRoute("/")({
 
 function HomeError({ error }: { error: unknown }) {
   const { t } = useI18n();
+  const { artistName } = useSiteBrand();
   useEffect(() => {
     console.error("[home] render failed", error);
   }, [error]);
@@ -71,7 +82,7 @@ function HomeError({ error }: { error: unknown }) {
   return (
     <main className="grid min-h-screen place-items-center px-6 text-center">
       <div>
-        <h1 className="nc-display text-5xl">TULIO</h1>
+        <h1 className="nc-display text-5xl">{artistName}</h1>
         <p className="nc-muted mt-4">{t("preparing")}</p>
         {detail && <p className="nc-muted mt-2 text-xs opacity-50">{detail}</p>}
       </div>
@@ -81,8 +92,9 @@ function HomeError({ error }: { error: unknown }) {
 
 function Home() {
   const { locale } = useI18n();
-  const nc = getNocturnaHomeCopy(locale);
   const { settings, media, home } = Route.useLoaderData();
+  const brand = settings.artist_name || "Tulio";
+  const nc = getNocturnaHomeCopy(locale, brand);
   const photos = media.filter((item) => item.kind === "image");
   const carousel = photos.slice(0, 14);
   const carouselUrls = carousel.map((item) => item.public_url ?? "").join("\n");
@@ -145,10 +157,25 @@ function Home() {
 
       <SectionBoundary name="trajetoria">
       <NocturnaHero
-        title={resolveHeroTitle(home.hero_title)}
-        paragraphs={(home.hero_body && (locale === "pt" || home.hero_body.trim() !== tulioHeroBody)
-          ? home.hero_body.split(/\n\n+/).map((paragraph) => paragraph.trim()).filter(Boolean)
-          : [...nc.heroParagraphs])}
+        title={resolveHeroTitle(
+          pickLocalizedText(home.hero_title, (home as { translations?: unknown }).translations, "hero_title", locale),
+        )}
+        paragraphs={(() => {
+          const rawBody = home.hero_body?.trim() ?? "";
+          if (!rawBody) return [...nc.heroParagraphs];
+          const localized = pickLocalizedText(
+            rawBody,
+            (home as { translations?: unknown }).translations,
+            "hero_body",
+            locale,
+          ).trim();
+          const hasDbTranslation = locale === "pt" || localized !== rawBody;
+          if (hasDbTranslation) {
+            return localized.split(/\n\n+/).map((paragraph) => paragraph.trim()).filter(Boolean);
+          }
+          if (rawBody === tulioHeroBody) return [...nc.heroParagraphs];
+          return rawBody.split(/\n\n+/).map((paragraph) => paragraph.trim()).filter(Boolean);
+        })()}
         imageUrl={home.hero_image_url || "/brand/tulio-n26.jpg"}
         actions={
           <div className="nc-cta-pair flex flex-wrap items-center gap-4 max-md:justify-center">

@@ -7,20 +7,24 @@ import { VideoLightbox } from "@/components/jula/VideoLightbox";
 import { getPublicLiveSets } from "@/lib/public.functions";
 import { formatDuration, formatSetDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { brandFromMatches, brandPageTitle } from "@/lib/site-brand";
 
 export const Route = createFileRoute("/live-sets")({
   // Object shape so the idle prefetch (src/lib/prefetch.ts) can warm the first covers.
   loader: async () => ({ liveSets: await getPublicLiveSets() }),
-  head: () => ({
-    meta: [
-      { title: "Live Sets — TULIO" },
-      { name: "description", content: "Assista aos live sets de Tulio gravados em vídeo." },
-      { property: "og:title", content: "Live Sets — TULIO" },
-      { property: "og:description", content: "Sets de Tulio gravados ao vivo em vídeo." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: ({ matches }) => {
+    const brand = brandFromMatches(matches);
+    return {
+      meta: [
+        { title: brandPageTitle(brand, "Live Sets") },
+        { name: "description", content: `Assista aos live sets de ${brand} gravados em vídeo.` },
+        { property: "og:title", content: brandPageTitle(brand, "Live Sets") },
+        { property: "og:description", content: `Sets de ${brand} gravados ao vivo em vídeo.` },
+        { property: "og:type", content: "website" },
+        { name: "twitter:card", content: "summary_large_image" },
+      ],
+    };
+  },
   component: LiveSets,
   errorComponent: () => <Empty />,
   notFoundComponent: () => null,

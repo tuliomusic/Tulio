@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, LoaderCircle, LogOut, Pencil, Plus, Save, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Languages, LoaderCircle, LogOut, Pencil, Plus, Save, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -14,12 +14,20 @@ import {
   dissolvePartyGroup,
   getAdminData,
   saveAdminItem,
+  saveArtistBrand,
   saveSetsShuffle,
   saveSocialLinks,
   saveSetsDescription,
   saveTulioHome,
   setPanelPassword,
+  translateAllSiteContent,
 } from "@/lib/admin.functions";
+import { brandFromMatches, brandPageTitle, resolveArtistName } from "@/lib/site-brand";
+import {
+  TRANSLATION_TARGET_LOCALES,
+  parseTranslations,
+  type TranslationsMap,
+} from "@/lib/translations";
 import { supabase } from "@/integrations/supabase/client";
 import { uploadFailureHint } from "@/lib/media-budget";
 import { uploadPreparedSiteFile } from "@/lib/upload-prepared";
@@ -43,17 +51,22 @@ import {
   type SocialKey,
 } from "@/lib/social-order";
 export const Route = createFileRoute("/_authenticated/admin")({
-  head: () => ({
-    meta: [
-      { title: "Painel — TULIO" },
-      { name: "description", content: "Gerenciamento de conteúdo do site de Tulio." },
-      { property: "og:title", content: "Painel — TULIO" },
-      { property: "og:description", content: "Área administrativa." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-      { name: "robots", content: "noindex" },
-    ],
-  }),
+  head: ({ matches }) => {
+    const brand = brandFromMatches(matches);
+    const title = brandPageTitle(brand, "Painel");
+    const description = `Gerenciamento de conteúdo do site de ${brand}.`;
+    return {
+      meta: [
+        { title },
+        { name: "description", content: description },
+        { property: "og:title", content: title },
+        { property: "og:description", content: "Área administrativa." },
+        { property: "og:type", content: "website" },
+        { name: "twitter:card", content: "summary" },
+        { name: "robots", content: "noindex" },
+      ],
+    };
+  },
   component: Admin,
 });
 /** Built-in gallery parties plus the ones saved in the panel. */
@@ -68,6 +81,11 @@ function Admin() {
   const saveSocial = useServerFn(saveSocialLinks);
   const saveSetsDesc = useServerFn(saveSetsDescription);
   const [setsDescription, setSetsDescription] = useState("");
+  const saveBrand = useServerFn(saveArtistBrand);
+  const translateAll = useServerFn(translateAllSiteContent);
+  const [artistName, setArtistName] = useState("Tulio");
+  const [savingBrand, setSavingBrand] = useState(false);
+  const [translatingAll, setTranslatingAll] = useState(false);
   const saveHome = useServerFn(saveTulioHome);
   const query = useQueryClient();
   const nav = useNavigate();
@@ -100,15 +118,20 @@ function Admin() {
   const [heroBody, setHeroBody] = useState("");
   const [heroImage, setHeroImage] = useState("/brand/tulio-n26.jpg");
   const [heroUploading, setHeroUploading] = useState(false);
+  const [heroTranslations, setHeroTranslations] = useState<TranslationsMap>({});
   const savePanel = useServerFn(setPanelPassword);
   const [panelPass, setPanelPass] = useState("");
   const [panelPass2, setPanelPass2] = useState("");
   useEffect(() => {
     if (data?.settings) {
-      setSetsShuffle(data.settings.sets_shuffle ?? false);
-      setSetsDescription(
-        (data.settings as { sets_description?: string | null }).sets_description ?? "",
-      );
+      const settingsRow = data.settings as {
+        artist_name?: string | null;
+        sets_shuffle?: boolean | null;
+        sets_description?: string | null;
+      };
+      setArtistName(resolveArtistName(settingsRow.artist_name));
+      setSetsShuffle(settingsRow.sets_shuffle ?? false);
+      setSetsDescription(settingsRow.sets_description ?? "");
     }
     if (data?.home) {
       const row = data.home;
@@ -131,6 +154,7 @@ function Admin() {
       setHeroTitle(row.hero_title?.trim() || "Trajetória");
       setHeroBody(row.hero_body ?? "");
       setHeroImage(row.hero_image_url || "/brand/tulio-n26.jpg");
+      setHeroTranslations(parseTranslations((row as { translations?: unknown }).translations));
     }
   }, [data]);
   function moveIcon(key: SocialKey, delta: -1 | 1) {
@@ -255,7 +279,9 @@ function Admin() {
     <main className="min-h-screen px-5 py-8 md:px-10">
       <header className="flex items-center justify-between border-b border-border pb-6">
         <div>
-          <p className="font-mono text-[10px] uppercase tracking-[.2em] text-primary">Tulio CMS</p>
+          <p className="font-mono text-[10px] uppercase tracking-[.2em] text-primary">
+            {artistName} CMS
+          </p>
           <h1 className="mt-2 text-4xl uppercase">Painel administrativo</h1>
         </div>
         <Button variant="outline" onClick={logout}>
@@ -275,7 +301,80 @@ function Admin() {
           <TabsTrigger value="parties">Festas</TabsTrigger>
           <TabsTrigger value="datas">Próximas datas</TabsTrigger>
         </TabsList>
-        <TabsContent value="site">
+        <TabsContent value="site" className="space-y-6">
+          <Panel title="Marca e traduções">
+            <p className="-mt-3 mb-5 text-sm text-muted-foreground">
+              Define o nome exibido na aba do navegador, no rodapé (link secreto do painel) e nos
+              arquivos baixados, além de sincronizar as traduções automáticas dos textos cadastrados.
+            </p>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+              <label className="block flex-1 text-xs uppercase tracking-[.15em] text-muted-foreground">
+                Nome do artista / marca
+                <Input
+                  className="mt-1"
+                  value={artistName}
+                  onChange={(e) => setArtistName(e.target.value)}
+                  placeholder="Tulio ou DJ Sevenfold"
+                />
+              </label>
+              <Button
+                disabled={savingBrand || !artistName.trim()}
+                onClick={async () => {
+                  setSavingBrand(true);
+                  try {
+                    await saveBrand({ data: { artist_name: artistName } });
+                    await Promise.all([
+                      query.invalidateQueries({ queryKey: ["site-settings"] }),
+                      query.invalidateQueries({ queryKey: ["tulio-home"] }),
+                    ]);
+                    await refresh();
+                    toast.success("Marca atualizada.");
+                  } catch {
+                    toast.error("Não foi possível atualizar a marca.");
+                  } finally {
+                    setSavingBrand(false);
+                  }
+                }}
+              >
+                {savingBrand ? <LoaderCircle className="animate-spin" /> : <Save />} Salvar marca
+              </Button>
+            </div>
+            <div className="mt-6 border-t border-border pt-5">
+              <p className="text-xs text-muted-foreground">
+                Ao salvar qualquer texto aqui no painel, as traduções são geradas automaticamente.
+                Use o botão abaixo para traduzir em lote os textos que já estavam salvos antes desta
+                atualização.
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                className="mt-3"
+                disabled={translatingAll}
+                onClick={async () => {
+                  setTranslatingAll(true);
+                  try {
+                    const res = await translateAll();
+                    await Promise.all([
+                      query.invalidateQueries({ queryKey: ["site-settings"] }),
+                      query.invalidateQueries({ queryKey: ["tulio-home"] }),
+                      query.invalidateQueries({ queryKey: ["upcoming-dates"] }),
+                      query.invalidateQueries({ queryKey: ["public-media"] }),
+                      query.invalidateQueries({ queryKey: ["public-music"] }),
+                    ]);
+                    await refresh();
+                    toast.success(`${res.updatedCount} registro(s) sincronizado(s) com traduções.`);
+                  } catch {
+                    toast.error("Não foi possível traduzir todos os textos agora.");
+                  } finally {
+                    setTranslatingAll(false);
+                  }
+                }}
+              >
+                {translatingAll ? <LoaderCircle className="animate-spin" /> : <Languages />}{" "}
+                Traduzir tudo (EN / ES / FR / DE / NL)
+              </Button>
+            </div>
+          </Panel>
           <Panel title="Texto da home">
             <p className="-mt-3 mb-5 text-sm text-muted-foreground">
               O texto e a foto que aparecem juntos na home.
@@ -324,6 +423,42 @@ function Admin() {
               value={heroBody}
               onChange={(e) => setHeroBody(e.target.value)}
             />
+            <details className="mt-4 border border-border p-4">
+              <summary className="cursor-pointer font-mono text-xs uppercase tracking-[.15em] text-muted-foreground">
+                Traduções da home (EN / ES / FR / DE / NL) — opcional, preenchido automaticamente ao
+                salvar
+              </summary>
+              <div className="mt-4 space-y-5">
+                {TRANSLATION_TARGET_LOCALES.map((loc) => (
+                  <div key={loc} className="space-y-2 border-t border-border/60 pt-4 first:border-t-0 first:pt-0">
+                    <p className="font-mono text-xs uppercase tracking-[.15em] text-primary">
+                      {loc}
+                    </p>
+                    <Input
+                      placeholder={`Título (${loc})`}
+                      value={heroTranslations[loc]?.["hero_title"] ?? ""}
+                      onChange={(e) =>
+                        setHeroTranslations((prev) => ({
+                          ...prev,
+                          [loc]: { ...(prev[loc] ?? {}), hero_title: e.target.value },
+                        }))
+                      }
+                    />
+                    <Textarea
+                      className="min-h-28"
+                      placeholder={`Texto da home (${loc})`}
+                      value={heroTranslations[loc]?.["hero_body"] ?? ""}
+                      onChange={(e) =>
+                        setHeroTranslations((prev) => ({
+                          ...prev,
+                          [loc]: { ...(prev[loc] ?? {}), hero_body: e.target.value },
+                        }))
+                      }
+                    />
+                  </div>
+                ))}
+              </div>
+            </details>
             <Button
               className="mt-6"
               disabled={heroUploading}
@@ -334,8 +469,11 @@ function Admin() {
                     hero_title: heroTitle,
                     hero_body: heroBody,
                     hero_image_url: heroImage,
+                    translations: heroTranslations,
                   },
                 });
+                await query.invalidateQueries({ queryKey: ["tulio-home"] });
+                await refresh();
                 toast.success("Site atualizado.");
               }}
             >

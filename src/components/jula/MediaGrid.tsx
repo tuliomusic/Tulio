@@ -15,6 +15,8 @@ import {
 } from "@/lib/gallery-groups";
 import { useI18n, type Locale } from "@/lib/i18n";
 import { downloadMedia, downloadMediaZip, type ZipProgress } from "@/lib/media-download";
+import { brandFileSlug } from "@/lib/site-brand";
+import { useSiteBrand } from "@/lib/use-site-brand";
 import { VideoPosterCover } from "@/components/jula/VideoPosterCover";
 import { embedSrc, isEmbedVideo } from "@/lib/media-external";
 import { resolveVideoPosterUrl } from "@/lib/video-poster";
@@ -193,6 +195,9 @@ export function MediaGrid({
   grouping?: "gallery" | "presskit";
 }) {
   const { t, locale } = useI18n();
+  const { artistName } = useSiteBrand();
+  const filePrefix = brandFileSlug(artistName);
+  const zipName = `${filePrefix}-presskit.zip`;
   const [tab, setTab] = useState<"photos" | "videos">("photos");
   const [density, setDensity] = useState<1 | 2>(2);
   const [selected, setSelected] = useState<MediaItem | null>(null);
@@ -250,7 +255,7 @@ export function MediaGrid({
     if (downloading.has(item.id)) return;
     setDownloading((s) => new Set(s).add(item.id));
     try {
-      await downloadMedia(item);
+      await downloadMedia(item, filePrefix);
     } catch {
       toast.error(t("downloadError"));
     } finally {
@@ -267,7 +272,7 @@ export function MediaGrid({
     if (pickedItems.length === 1) return downloadOne(pickedItems[0]!);
     setZipProgress({ done: 0, total: pickedItems.length });
     try {
-      const { failed } = await downloadMediaZip(pickedItems, ZIP_NAME, setZipProgress);
+      const { failed } = await downloadMediaZip(pickedItems, zipName, setZipProgress, filePrefix);
       if (failed > 0) toast.warning(t("downloadPartial", { count: failed }));
     } catch {
       toast.error(t("downloadError"));

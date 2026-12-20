@@ -37,6 +37,7 @@ export type Database = {
           set_date: string | null;
           sort_order: number;
           title: string;
+          translations?: Json | null;
           updated_at: string;
           youtube_id: string;
           youtube_url: string;
@@ -50,7 +51,8 @@ export type Database = {
           published?: boolean;
           set_date?: string | null;
           sort_order?: number;
-          title: string;
+          title?: string;
+          translations?: Json | null;
           updated_at?: string;
           youtube_id: string;
           youtube_url: string;
@@ -65,6 +67,7 @@ export type Database = {
           set_date?: string | null;
           sort_order?: number;
           title?: string;
+          translations?: Json | null;
           updated_at?: string;
           youtube_id?: string;
           youtube_url?: string;
@@ -247,6 +250,7 @@ export type Database = {
           id: string;
           image_url: string | null;
           sort_order: number;
+          translations?: Json | null;
           updated_at: string;
         };
         Insert: {
@@ -255,6 +259,7 @@ export type Database = {
           id?: string;
           image_url?: string | null;
           sort_order?: number;
+          translations?: Json | null;
           updated_at?: string;
         };
         Update: {
@@ -263,6 +268,7 @@ export type Database = {
           id?: string;
           image_url?: string | null;
           sort_order?: number;
+          translations?: Json | null;
           updated_at?: string;
         };
         Relationships: [];
@@ -281,6 +287,7 @@ export type Database = {
           released_at: string | null;
           sort_order: number;
           title: string;
+          translations?: Json | null;
           updated_at: string;
         };
         Insert: {
@@ -296,6 +303,7 @@ export type Database = {
           released_at?: string | null;
           sort_order?: number;
           title: string;
+          translations?: Json | null;
           updated_at?: string;
         };
         Update: {
@@ -311,6 +319,7 @@ export type Database = {
           released_at?: string | null;
           sort_order?: number;
           title?: string;
+          translations?: Json | null;
           updated_at?: string;
         };
         Relationships: [];
@@ -329,6 +338,7 @@ export type Database = {
           soundcloud_url: string | null;
           sort_order: number;
           title: string;
+          translations?: Json | null;
           updated_at: string;
         };
         Insert: {
@@ -344,6 +354,7 @@ export type Database = {
           soundcloud_url?: string | null;
           sort_order?: number;
           title: string;
+          translations?: Json | null;
           updated_at?: string;
         };
         Update: {
@@ -359,6 +370,7 @@ export type Database = {
           soundcloud_url?: string | null;
           sort_order?: number;
           title?: string;
+          translations?: Json | null;
           updated_at?: string;
         };
         Relationships: [];
@@ -370,10 +382,11 @@ export type Database = {
           id: string;
           instagram_url: string | null;
           logo_url: string | null;
-          presskit_logo_urls: unknown | null;
-          presskit_rider: unknown | null;
+          presskit_logo_urls: Json | null;
+          presskit_rider: Json | null;
           player_enabled: boolean;
           player_shuffle: boolean;
+          sets_description?: string | null;
           sets_shuffle: boolean;
           primary_hue: number;
           release_body: string;
@@ -381,6 +394,7 @@ export type Database = {
           singleton_key: string;
           soundcloud_url: string | null;
           spotify_url: string | null;
+          translations?: Json | null;
           updated_at: string;
           youtube_url: string | null;
         };
@@ -390,10 +404,11 @@ export type Database = {
           id?: string;
           instagram_url?: string | null;
           logo_url?: string | null;
-          presskit_logo_urls?: unknown | null;
-          presskit_rider?: unknown | null;
+          presskit_logo_urls?: Json | null;
+          presskit_rider?: Json | null;
           player_enabled?: boolean;
           player_shuffle?: boolean;
+          sets_description?: string | null;
           sets_shuffle?: boolean;
           primary_hue?: number;
           release_body?: string;
@@ -401,6 +416,7 @@ export type Database = {
           singleton_key?: string;
           soundcloud_url?: string | null;
           spotify_url?: string | null;
+          translations?: Json | null;
           updated_at?: string;
           youtube_url?: string | null;
         };
@@ -410,10 +426,11 @@ export type Database = {
           id?: string;
           instagram_url?: string | null;
           logo_url?: string | null;
-          presskit_logo_urls?: unknown | null;
-          presskit_rider?: unknown | null;
+          presskit_logo_urls?: Json | null;
+          presskit_rider?: Json | null;
           player_enabled?: boolean;
           player_shuffle?: boolean;
+          sets_description?: string | null;
           sets_shuffle?: boolean;
           primary_hue?: number;
           release_body?: string;
@@ -421,6 +438,7 @@ export type Database = {
           singleton_key?: string;
           soundcloud_url?: string | null;
           spotify_url?: string | null;
+          translations?: Json | null;
           updated_at?: string;
           youtube_url?: string | null;
         };
@@ -522,6 +540,7 @@ export type Database = {
           soundcloud_url: string | null;
           spotify_url: string | null;
           tiktok_url: string | null;
+          translations?: Json | null;
           updated_at: string;
           x_url: string | null;
           youtube_url: string | null;
@@ -543,6 +562,7 @@ export type Database = {
           soundcloud_url?: string | null;
           spotify_url?: string | null;
           tiktok_url?: string | null;
+          translations?: Json | null;
           updated_at?: string;
           x_url?: string | null;
           youtube_url?: string | null;
@@ -564,6 +584,7 @@ export type Database = {
           soundcloud_url?: string | null;
           spotify_url?: string | null;
           tiktok_url?: string | null;
+          translations?: Json | null;
           updated_at?: string;
           x_url?: string | null;
           youtube_url?: string | null;
@@ -619,6 +640,7 @@ export type Database = {
           published: boolean;
           ticket_image_url: string | null;
           ticket_url: string | null;
+          translations?: Json | null;
           updated_at: string;
           venue: string | null;
         };
@@ -634,6 +656,7 @@ export type Database = {
           published?: boolean;
           ticket_image_url?: string | null;
           ticket_url?: string | null;
+          translations?: Json | null;
           updated_at?: string;
           venue?: string | null;
         };
@@ -649,6 +672,7 @@ export type Database = {
           published?: boolean;
           ticket_image_url?: string | null;
           ticket_url?: string | null;
+          translations?: Json | null;
           updated_at?: string;
           venue?: string | null;
         };

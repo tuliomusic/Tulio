@@ -185,13 +185,34 @@ async function ensureAdminUser() {
     console.log("   ✅ Usuário Auth criado.");
   }
 
-  const { error: profileErr } = await targetAdmin.from("profiles").upsert({
-    id: userId,
-    username: "admin",
-    display_name: "Admin",
-    updated_at: new Date().toISOString(),
-  });
-  if (profileErr) throw profileErr;
+  const { data: existingProfile, error: profileLookupErr } = await targetAdmin
+    .from("profiles")
+    .select("id, username")
+    .eq("id", userId)
+    .maybeSingle();
+  if (profileLookupErr) throw profileLookupErr;
+
+  if (!existingProfile) {
+    const { data: adminTaken } = await targetAdmin
+      .from("profiles")
+      .select("id")
+      .eq("username", "admin")
+      .maybeSingle();
+    const username = adminTaken ? `admin-${userId.slice(0, 8)}` : "admin";
+    const { error: profileErr } = await targetAdmin.from("profiles").insert({
+      id: userId,
+      username,
+      display_name: "Admin",
+      updated_at: new Date().toISOString(),
+    });
+    if (profileErr) throw profileErr;
+  } else {
+    const { error: profileUpdErr } = await targetAdmin
+      .from("profiles")
+      .update({ updated_at: new Date().toISOString() })
+      .eq("id", userId);
+    if (profileUpdErr) throw profileUpdErr;
+  }
 
   const { error: roleErr } = await targetAdmin
     .from("user_roles")

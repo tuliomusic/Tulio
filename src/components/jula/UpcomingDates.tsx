@@ -31,6 +31,7 @@ import { createPortal } from "react-dom";
 import { TulioWordmark } from "@/components/tulio/TulioWordmark";
 import { SwapText } from "@/components/jula/SwapText";
 import { useI18n, type Locale } from "@/lib/i18n";
+import { pickLocalizedText } from "@/lib/translations";
 import { getUpcomingDates, type UpcomingDate } from "@/lib/upcoming-dates.functions";
 
 // ------------------------------------------------------------------ open state
@@ -564,6 +565,9 @@ function HoverRevealList({
             {items.map((item, i) => {
               const isActive = active === i;
               const where = place(item);
+              const description = item.description
+                ? pickLocalizedText(item.description, item.translations, "description", locale)
+                : null;
               return (
                 <motion.li
                   key={item.id}
@@ -602,9 +606,9 @@ function HoverRevealList({
                       <>
                         <span className="min-w-[22%]">
                           {item.name}
-                          {item.description && (
+                          {description && (
                             <span className="mt-1 block text-[10px] normal-case tracking-normal opacity-70">
-                              {item.description}
+                              {description}
                             </span>
                           )}
                         </span>
@@ -627,9 +631,9 @@ function HoverRevealList({
                         </span>
                         <span className="min-w-0 flex-1 leading-snug">
                           <span className="block">{item.name}</span>
-                          {item.description && (
+                          {description && (
                             <span className="mt-1 block text-[11px] normal-case tracking-normal opacity-70">
-                              {item.description}
+                              {description}
                             </span>
                           )}
                           <span className="mt-1 block text-[11px]">

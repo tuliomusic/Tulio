@@ -7,6 +7,8 @@ import { setsToTracks } from "@/components/jula/AudioPlayer";
 import { UndergroundScene } from "@/components/sets/UndergroundScene";
 import { getPublicMusic, getSiteSettings } from "@/lib/public.functions";
 import { formatSetsLead } from "@/lib/sets-lead";
+import { brandFromMatches, brandPageTitle } from "@/lib/site-brand";
+import { pickLocalizedText } from "@/lib/translations";
 import { useI18n } from "@/lib/i18n";
 
 export const Route = createFileRoute("/sets")({
@@ -16,18 +18,22 @@ export const Route = createFileRoute("/sets")({
       ...music,
       sets_shuffle: settings.sets_shuffle ?? false,
       sets_description: settings.sets_description ?? null,
+      settings_translations: (settings as { translations?: unknown }).translations ?? null,
     };
   },
-  head: () => ({
-    meta: [
-      { title: "Sets — TULIO" },
-      { name: "description", content: "Ouça os sets oficiais de Tulio." },
-      { property: "og:title", content: "Sets — TULIO" },
-      { property: "og:description", content: "Seleção de sets gravados por Tulio." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: ({ matches }) => {
+    const brand = brandFromMatches(matches);
+    return {
+      meta: [
+        { title: brandPageTitle(brand, "Sets") },
+        { name: "description", content: `Ouça os sets oficiais de ${brand}.` },
+        { property: "og:title", content: brandPageTitle(brand, "Sets") },
+        { property: "og:description", content: `Seleção de sets gravados por ${brand}.` },
+        { property: "og:type", content: "website" },
+        { name: "twitter:card", content: "summary_large_image" },
+      ],
+    };
+  },
   component: Sets,
   errorComponent: () => <Empty />,
   notFoundComponent: () => null,
@@ -67,8 +73,12 @@ function Sets() {
 }
 
 function SetsStage({ empty }: { empty: boolean }) {
-  const { t } = useI18n();
-  const { sets_description: setsDescription } = Route.useLoaderData();
+  const { t, locale } = useI18n();
+  const { sets_description: setsDescription, settings_translations: settingsTranslations } =
+    Route.useLoaderData();
+  const localizedDescription = setsDescription?.trim()
+    ? pickLocalizedText(setsDescription.trim(), settingsTranslations, "sets_description", locale)
+    : "";
   return (
     // Fills the first screen so the 3D scene is the backdrop for the player. pointer-events: the
     // page is see-through for drags (they reach the 3D background's camera controls); only the
@@ -88,7 +98,7 @@ function SetsStage({ empty }: { empty: boolean }) {
         >
           {empty
             ? t("setsSoon")
-            : formatSetsLead(setsDescription?.trim() || t("setsDescription"))}
+            : formatSetsLead(localizedDescription || t("setsDescription"))}
         </p>
       </section>
     </main>

@@ -5,6 +5,7 @@ import { UpcomingDatesDialog, openUpcomingDates } from "@/components/jula/Upcomi
 import { GlyphHover } from "@/components/tulio/GlyphHover";
 import { TulioWordmark } from "@/components/tulio/TulioWordmark";
 import { useI18n } from "@/lib/i18n";
+import { useSiteBrand } from "@/lib/use-site-brand";
 
 function isActive(pathname: string, to: string) {
   if (to === "/") return pathname === "/";
@@ -13,6 +14,7 @@ function isActive(pathname: string, to: string) {
 
 export function SiteHeader() {
   const { t, locale } = useI18n();
+  const { artistName } = useSiteBrand();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const homeLabel = { pt: "Início", es: "Inicio", en: "Home", fr: "Accueil", de: "Start", nl: "Home" }[locale];
   const links = [
@@ -48,7 +50,7 @@ export function SiteHeader() {
     <>
       <header ref={headerRef} className="nc-grid-border-b fixed inset-x-0 top-0 z-[70] bg-black text-white">
         <div className="flex justify-center px-4 pt-[max(env(safe-area-inset-top),1.25rem)] md:pt-[max(env(safe-area-inset-top),1.5rem)]">
-          <Link to="/" aria-label="Tulio — início" className="inline-flex no-underline">
+          <Link to="/" aria-label={`${artistName} — início`} className="inline-flex no-underline">
             <TulioWordmark className="text-[36px] md:text-[46px]" />
           </Link>
         </div>
