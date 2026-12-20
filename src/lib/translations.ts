@@ -1,6 +1,7 @@
 import type { Locale } from "./i18n";
 
-export const TRANSLATION_TARGET_LOCALES = ["en", "es", "fr", "de", "nl"] as const;
+// Outros idiomas (fr, de, nl) desativados por enquanto a pedido do cliente.
+export const TRANSLATION_TARGET_LOCALES = ["en", "es"] as const; // , "fr", "de", "nl"
 export type TargetLocale = (typeof TRANSLATION_TARGET_LOCALES)[number];
 export type TranslationsMap = Partial<Record<TargetLocale, Record<string, string>>>;
 

@@ -215,6 +215,7 @@ const copy = {
     chipRelease: "Bandcamp · Spotify",
     chipArchive: "press · ZIP",
   },
+  /*
   fr: {
     badge1: "São Paulo · BR",
     badge2: "Techno · dark · glitch",
@@ -419,6 +420,7 @@ const copy = {
     chipRelease: "Bandcamp · Spotify",
     chipArchive: "pers · ZIP",
   },
+  */
 } as const;
 
 export type NocturnaHomeCopy = {

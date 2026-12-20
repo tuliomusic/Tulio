@@ -1,15 +1,16 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
-export const locales = ["pt", "es", "en", "fr", "de", "nl"] as const;
+// Idiomas adicionais (fr, de, nl) comentados por enquanto para manter apenas PT, EN e ES.
+export const locales = ["pt", "es", "en"] as const; // , "fr", "de", "nl"
 export type Locale = (typeof locales)[number];
 
 const languageNames: Record<Locale, string> = {
   pt: "Português",
   es: "Español",
   en: "English",
-  fr: "Français",
-  de: "Deutsch",
-  nl: "Nederlands",
+  // fr: "Français",
+  // de: "Deutsch",
+  // nl: "Nederlands",
 };
 
 const messages = {
@@ -378,6 +379,7 @@ const messages = {
     loadingDates: "Loading dates…",
     datesError: "Couldn't load the dates.",
   },
+  /*
   fr: {
     otherPhotos: "Autres images",
     studio: "Studio",
@@ -744,6 +746,7 @@ const messages = {
     loadingDates: "Data laden…",
     datesError: "De data konden niet worden geladen.",
   },
+  */
 } as const;
 
 type MessageKey = keyof (typeof messages)["pt"];

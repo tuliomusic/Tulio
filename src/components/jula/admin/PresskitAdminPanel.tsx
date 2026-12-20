@@ -134,8 +134,7 @@ export function PresskitAdminPanel({
         <Textarea className="min-h-56" value={releaseBody} onChange={(e) => setReleaseBody(e.target.value)} />
         <details className="mt-4 border border-border p-4">
           <summary className="cursor-pointer font-mono text-xs uppercase tracking-[.15em] text-muted-foreground">
-            Traduções do release (EN / ES / FR / DE / NL) — opcional, preenchido automaticamente ao
-            salvar
+            Traduções do release (EN / ES) — opcional, preenchido automaticamente ao salvar
           </summary>
           <div className="mt-4 space-y-4">
             {TRANSLATION_TARGET_LOCALES.map((loc) => (

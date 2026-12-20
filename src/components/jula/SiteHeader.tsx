@@ -16,7 +16,7 @@ export function SiteHeader() {
   const { t, locale } = useI18n();
   const { artistName } = useSiteBrand();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const homeLabel = { pt: "Início", es: "Inicio", en: "Home", fr: "Accueil", de: "Start", nl: "Home" }[locale];
+  const homeLabel = { pt: "Início", es: "Inicio", en: "Home" /* , fr: "Accueil", de: "Start", nl: "Home" */ }[locale];
   const links = [
     ["/", homeLabel],
     ["/galeria", t("gallery")],

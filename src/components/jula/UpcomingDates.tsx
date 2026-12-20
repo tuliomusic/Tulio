@@ -84,9 +84,9 @@ const localeTags: Record<Locale, string> = {
   pt: "pt-BR",
   es: "es-ES",
   en: "en-GB",
-  fr: "fr-FR",
-  de: "de-DE",
-  nl: "nl-NL",
+  // fr: "fr-FR",
+  // de: "de-DE",
+  // nl: "nl-NL",
 };
 
 function formatEventDate(item: UpcomingDate, locale: Locale) {

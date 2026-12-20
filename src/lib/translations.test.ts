@@ -1,7 +1,16 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { getNocturnaHomeCopy } from "./nocturna-home.ts";
-import { mergeTranslations, parseTranslations, pickLocalizedText } from "./translations.ts";
+import {
+  TRANSLATION_TARGET_LOCALES,
+  mergeTranslations,
+  parseTranslations,
+  pickLocalizedText,
+} from "./translations.ts";
+
+test("active translation target locales are restricted to en and es", () => {
+  assert.deepEqual([...TRANSLATION_TARGET_LOCALES], ["en", "es"]);
+});
 
 test("parseTranslations ignores non-string entries and normalizes map", () => {
   assert.deepEqual(parseTranslations(null), {});
@@ -26,20 +35,17 @@ test("mergeTranslations keeps existing manual overrides unless updated", () => {
   assert.equal(merged.es?.["release_body"], "Auto ES");
 });
 
-test("getNocturnaHomeCopy localizes hero copy across all 6 locales with dynamic artist", () => {
+test("getNocturnaHomeCopy localizes hero copy across active locales (pt, en, es) with dynamic artist", () => {
   const en = getNocturnaHomeCopy("en", "DJ Sevenfold");
   const es = getNocturnaHomeCopy("es", "DJ Sevenfold");
-  const fr = getNocturnaHomeCopy("fr", "DJ Sevenfold");
-  const de = getNocturnaHomeCopy("de", "DJ Sevenfold");
-  const nl = getNocturnaHomeCopy("nl", "DJ Sevenfold");
   const pt = getNocturnaHomeCopy("pt", "DJ Sevenfold");
 
-  for (const localized of [pt, en, es, fr, de, nl]) {
+  for (const localized of [pt, en, es]) {
     assert.match(localized.heroLead, /DJ Sevenfold/);
     assert.match(localized.faq1q, /DJ Sevenfold/);
     assert.equal(localized.heroParagraphs.length, 3);
     assert.ok(localized.heroParagraphs.every((p) => p.trim().length > 20));
   }
   assert.notEqual(en.heroTitle, pt.heroTitle);
-  assert.notEqual(fr.heroTitle, en.heroTitle);
+  assert.notEqual(es.heroTitle, pt.heroTitle);
 });

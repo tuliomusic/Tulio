@@ -48,9 +48,9 @@ const localeTags: Record<Locale, string> = {
   pt: "pt-BR",
   es: "es-ES",
   en: "en-US",
-  fr: "fr-FR",
-  de: "de-DE",
-  nl: "nl-NL",
+  // fr: "fr-FR",
+  // de: "de-DE",
+  // nl: "nl-NL",
 };
 function VideoTile({ item, downloads }: { item: MediaItem; downloads: boolean }) {
   const { t } = useI18n();

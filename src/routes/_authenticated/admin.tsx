@@ -371,7 +371,7 @@ function Admin() {
                 }}
               >
                 {translatingAll ? <LoaderCircle className="animate-spin" /> : <Languages />}{" "}
-                Traduzir tudo (EN / ES / FR / DE / NL)
+                Traduzir tudo (EN / ES)
               </Button>
             </div>
           </Panel>
@@ -425,8 +425,7 @@ function Admin() {
             />
             <details className="mt-4 border border-border p-4">
               <summary className="cursor-pointer font-mono text-xs uppercase tracking-[.15em] text-muted-foreground">
-                Traduções da home (EN / ES / FR / DE / NL) — opcional, preenchido automaticamente ao
-                salvar
+                Traduções da home (EN / ES) — opcional, preenchido automaticamente ao salvar
               </summary>
               <div className="mt-4 space-y-5">
                 {TRANSLATION_TARGET_LOCALES.map((loc) => (
